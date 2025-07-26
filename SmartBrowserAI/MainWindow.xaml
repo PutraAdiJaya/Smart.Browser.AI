@@ -2,12 +2,14 @@
         xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
         xmlns:wv2="clr-namespace:Microsoft.Web.WebView2.Wpf;assembly=Microsoft.Web.WebView2.Wpf"
+        xmlns:controls="clr-namespace:SmartBrowserAI.Controls"
         Title="Smart Browser AI"
         Height="600" Width="1000"
         MinHeight="500" MinWidth="800"
         WindowStartupLocation="CenterScreen"
         Background="{StaticResource BgPrimaryBrush}"
-        Icon="{StaticResource AppIcon}">
+        Icon="{StaticResource AppIcon}"
+        KeyDown="MainWindow_KeyDown">
 
     <!-- Multiple layer structure for proper z-ordering -->
     <Grid>
@@ -73,6 +75,7 @@
                     <StackPanel Grid.Column="1"
                                Orientation="Horizontal"
                                VerticalAlignment="Center">
+
                         <!-- Exit Button -->
                         <Button x:Name="ExitButton"
                                Background="Transparent"
@@ -221,35 +224,16 @@
 
             <!-- WebView2 Container -->
             <Grid Grid.Row="0" Panel.ZIndex="-1000">
-                <!-- Loading Indicator -->
-                <Border x:Name="LoadingIndicator"
-                       Background="{StaticResource BgPrimaryBrush}"
-                       Visibility="Visible"
-                       Panel.ZIndex="-999">
-                    <StackPanel HorizontalAlignment="Center"
-                               VerticalAlignment="Center">
-                        <Border Background="{StaticResource AuroraGradientBrush}"
-                               CornerRadius="40"
-                               Width="80" Height="80"
-                               Margin="0,0,0,24">
-                            <TextBlock Text="🚀"
-                                     FontSize="32"
-                                     HorizontalAlignment="Center"
-                                     VerticalAlignment="Center"/>
-                        </Border>
-                        <TextBlock Text="Loading AI Engine..."
-                                  Foreground="{StaticResource TextPrimaryBrush}"
-                                  FontSize="18"
-                                  FontWeight="Medium"
-                                  HorizontalAlignment="Center"
-                                  Margin="0,0,0,8"/>
-                        <TextBlock x:Name="LoadingUrlText"
-                                  Text="https://chatgpt.com"
-                                  Foreground="{StaticResource TextSecondaryBrush}"
-                                  FontSize="12"
-                                  HorizontalAlignment="Center"/>
-                    </StackPanel>
-                </Border>
+                <!-- Modern Loading Indicator -->
+                <controls:ModernLoadingIndicator x:Name="ModernLoadingIndicator"
+                                               Background="{StaticResource BgPrimaryBrush}"
+                                               Visibility="Visible"
+                                               Panel.ZIndex="-999"
+                                               LoadingType="Spinner"
+                                               LoadingText="Loading AI Engine..."
+                                               LoadingSubText="Preparing your AI experience..."
+                                               LoadingUrl="https://chatgpt.com"
+                                               IsLoading="True"/>
 
                 <!-- WebView2 Control -->
                 <wv2:WebView2 x:Name="WebViewControl"
@@ -258,6 +242,13 @@
                              NavigationCompleted="WebView_NavigationCompleted"
                              CoreWebView2InitializationCompleted="WebView_CoreWebView2InitializationCompleted"
                              Panel.ZIndex="-1000"/>
+
+                <!-- Smooth Transition Container for future use -->
+                <controls:SmoothTransitionContainer x:Name="WebViewTransitionContainer"
+                                                  Visibility="Collapsed"
+                                                  Panel.ZIndex="-1001"
+                                                  TransitionType="Fade"
+                                                  TransitionDuration="0:0:0.6"/>
 
                 <!-- Error State -->
                 <Border x:Name="ErrorIndicator"
@@ -347,28 +338,110 @@
                     <StackPanel Grid.Column="2"
                                Orientation="Horizontal">
 
-                        <!-- Refresh Button -->
-                        <Button x:Name="FooterRefresh"
-                               Background="Transparent"
-                               BorderThickness="0"
-                               Padding="8,0"
-                               Cursor="Hand"
-                               Click="FooterRefresh_Click"
-                               ToolTip="Refresh Current Engine"
-                               Height="32"
-                               Margin="0,0,4,0">
-                            <StackPanel Orientation="Horizontal">
-                                <TextBlock Text="🔄"
-                                          Foreground="{StaticResource TextSecondaryBrush}"
-                                          FontSize="12"
-                                          VerticalAlignment="Center"
-                                          Margin="0,0,4,0"/>
-                                <TextBlock Text="Refresh"
-                                          Foreground="{StaticResource TextSecondaryBrush}"
-                                          FontSize="9"
-                                          VerticalAlignment="Center"/>
-                            </StackPanel>
-                        </Button>
+                        <!-- Enhanced Refresh Menu -->
+                        <Grid x:Name="RefreshMenuContainer">
+                            <Button x:Name="FooterRefresh"
+                                   Background="Transparent"
+                                   BorderThickness="0"
+                                   Padding="8,0"
+                                   Cursor="Hand"
+                                   Click="FooterRefresh_Click"
+                                   ToolTip="Click for quick refresh, right-click for options"
+                                   Height="32"
+                                   Margin="0,0,4,0"
+                                   MouseRightButtonUp="RefreshMenu_RightClick">
+                                <StackPanel Orientation="Horizontal">
+                                    <TextBlock Text="🔄"
+                                              Foreground="{StaticResource TextSecondaryBrush}"
+                                              FontSize="12"
+                                              VerticalAlignment="Center"
+                                              Margin="0,0,4,0"/>
+                                    <TextBlock Text="Refresh"
+                                              Foreground="{StaticResource TextSecondaryBrush}"
+                                              FontSize="9"
+                                              VerticalAlignment="Center"/>
+                                </StackPanel>
+                            </Button>
+
+                            <!-- Refresh Options Popup -->
+                            <Popup x:Name="RefreshOptionsPopup"
+                                   PlacementTarget="{Binding ElementName=FooterRefresh}"
+                                   Placement="Top"
+                                   StaysOpen="False"
+                                   AllowsTransparency="True">
+                                <Border Background="{StaticResource BgSecondaryBrush}"
+                                       BorderBrush="{StaticResource BorderBrush}"
+                                       BorderThickness="1"
+                                       CornerRadius="8"
+                                       Padding="4">
+                                    <StackPanel>
+                                        <Button x:Name="RefreshReload"
+                                               Background="Transparent"
+                                               BorderThickness="0"
+                                               Padding="12,8"
+                                               Cursor="Hand"
+                                               Click="RefreshReload_Click"
+                                               HorizontalContentAlignment="Left">
+                                            <StackPanel Orientation="Horizontal">
+                                                <TextBlock Text="🔄" FontSize="14" Margin="0,0,8,0"/>
+                                                <StackPanel>
+                                                    <TextBlock Text="Reload Page" FontWeight="SemiBold" FontSize="11"/>
+                                                    <TextBlock Text="Refreshes the current page" FontSize="9" Foreground="{StaticResource TextMutedBrush}"/>
+                                                </StackPanel>
+                                            </StackPanel>
+                                        </Button>
+
+                                        <Button x:Name="RefreshReset"
+                                               Background="Transparent"
+                                               BorderThickness="0"
+                                               Padding="12,8"
+                                               Cursor="Hand"
+                                               Click="RefreshReset_Click"
+                                               HorizontalContentAlignment="Left">
+                                            <StackPanel Orientation="Horizontal">
+                                                <TextBlock Text="🏠" FontSize="14" Margin="0,0,8,0"/>
+                                                <StackPanel>
+                                                    <TextBlock Text="Reset to Home" FontWeight="SemiBold" FontSize="11"/>
+                                                    <TextBlock Text="Returns to the engine's main URL" FontSize="9" Foreground="{StaticResource TextMutedBrush}"/>
+                                                </StackPanel>
+                                            </StackPanel>
+                                        </Button>
+
+                                        <Button x:Name="RefreshHard"
+                                               Background="Transparent"
+                                               BorderThickness="0"
+                                               Padding="12,8"
+                                               Cursor="Hand"
+                                               Click="RefreshHard_Click"
+                                               HorizontalContentAlignment="Left">
+                                            <StackPanel Orientation="Horizontal">
+                                                <TextBlock Text="⚡" FontSize="14" Margin="0,0,8,0"/>
+                                                <StackPanel>
+                                                    <TextBlock Text="Hard Refresh" FontWeight="SemiBold" FontSize="11"/>
+                                                    <TextBlock Text="Clears cache and reloads the page" FontSize="9" Foreground="{StaticResource TextMutedBrush}"/>
+                                                </StackPanel>
+                                            </StackPanel>
+                                        </Button>
+
+                                        <Button x:Name="RefreshForce"
+                                               Background="Transparent"
+                                               BorderThickness="0"
+                                               Padding="12,8"
+                                               Cursor="Hand"
+                                               Click="RefreshForce_Click"
+                                               HorizontalContentAlignment="Left">
+                                            <StackPanel Orientation="Horizontal">
+                                                <TextBlock Text="💪" FontSize="14" Margin="0,0,8,0"/>
+                                                <StackPanel>
+                                                    <TextBlock Text="Force Refresh" FontWeight="SemiBold" FontSize="11"/>
+                                                    <TextBlock Text="Forces a complete reload ignoring cache" FontSize="9" Foreground="{StaticResource TextMutedBrush}"/>
+                                                </StackPanel>
+                                            </StackPanel>
+                                        </Button>
+                                    </StackPanel>
+                                </Border>
+                            </Popup>
+                        </Grid>
 
                         <!-- Open Browser Button -->
                         <Button x:Name="FooterOpenBrowser"

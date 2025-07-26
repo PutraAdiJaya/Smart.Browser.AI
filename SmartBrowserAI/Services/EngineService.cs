@@ -103,7 +103,7 @@ namespace SmartBrowserAI.Services
                     Description = "Microsoft's AI assistant integrated with Office 365",
                     Url = "https://copilot.microsoft.com",
                     IconPath = "/Resources/Icons/copilot.png",
-                    Category = EngineCategory.ProductivityAssistant,
+                    Category = EngineCategory.ConversationalAI,
                     Status = EngineStatus.Ready
                 },
                 new AIEngine
@@ -113,7 +113,7 @@ namespace SmartBrowserAI.Services
                     Description = "AI search engine with sourced answers",
                     Url = "https://perplexity.ai",
                     IconPath = "/Resources/Icons/perplexity.png",
-                    Category = EngineCategory.ConversationalSearch,
+                    Category = EngineCategory.ConversationalAI,
                     Status = EngineStatus.Ready
                 },
                 new AIEngine
@@ -153,7 +153,7 @@ namespace SmartBrowserAI.Services
                     Description = "Multi-model AI platform by Quora",
                     Url = "https://poe.com",
                     IconPath = "/Resources/Icons/poe.png",
-                    Category = EngineCategory.MultiModelChat,
+                    Category = EngineCategory.ConversationalAI,
                     Status = EngineStatus.Ready
                 },
                 new AIEngine
@@ -163,7 +163,7 @@ namespace SmartBrowserAI.Services
                     Description = "GPT-4 powered customer engagement AI",
                     Url = "https://www.intercom.com/fin",
                     IconPath = "/Resources/Icons/intercom.png",
-                    Category = EngineCategory.ProductivityAssistant,
+                    Category = EngineCategory.ConversationalAI,
                     Status = EngineStatus.Ready
                 },
 
@@ -175,7 +175,7 @@ namespace SmartBrowserAI.Services
                     Description = "AI search and chat platform",
                     Url = "https://you.com",
                     IconPath = "/Resources/Icons/you.png",
-                    Category = EngineCategory.ConversationalSearch,
+                    Category = EngineCategory.ConversationalAI,
                     Status = EngineStatus.Ready
                 },
                 new AIEngine
@@ -185,7 +185,7 @@ namespace SmartBrowserAI.Services
                     Description = "AI character conversations and roleplay",
                     Url = "https://character.ai",
                     IconPath = "/Resources/Icons/character.png",
-                    Category = EngineCategory.AIPersonalities,
+                    Category = EngineCategory.ConversationalAI,
                     Status = EngineStatus.Ready
                 },
                 new AIEngine
@@ -195,7 +195,7 @@ namespace SmartBrowserAI.Services
                     Description = "Personal AI companion",
                     Url = "https://replika.ai",
                     IconPath = "/Resources/Icons/replika.png",
-                    Category = EngineCategory.AIPersonalities,
+                    Category = EngineCategory.ConversationalAI,
                     Status = EngineStatus.Ready
                 },
 
@@ -309,7 +309,7 @@ namespace SmartBrowserAI.Services
                     Description = "AI-powered code assistant",
                     Url = "https://github.com/features/copilot",
                     IconPath = "/Resources/Icons/github-copilot.png",
-                    Category = EngineCategory.ProductivityAssistant,
+                    Category = EngineCategory.ProductivityTools,
                     Status = EngineStatus.Ready
                 },
                 new AIEngine
@@ -319,7 +319,7 @@ namespace SmartBrowserAI.Services
                     Description = "AI-powered coding platform",
                     Url = "https://replit.com",
                     IconPath = "/Resources/Icons/replit.png",
-                    Category = EngineCategory.ProductivityAssistant,
+                    Category = EngineCategory.ProductivityTools,
                     Status = EngineStatus.Ready
                 },
                 new AIEngine
@@ -339,7 +339,7 @@ namespace SmartBrowserAI.Services
                     Description = "AI code completion",
                     Url = "https://tabnine.com",
                     IconPath = "/Resources/Icons/tabnine.png",
-                    Category = EngineCategory.ProductivityAssistant,
+                    Category = EngineCategory.ProductivityTools,
                     Status = EngineStatus.Ready
                 },
                 new AIEngine
@@ -349,7 +349,7 @@ namespace SmartBrowserAI.Services
                     Description = "Free AI code assistant",
                     Url = "https://codeium.com",
                     IconPath = "/Resources/Icons/codeium.png",
-                    Category = EngineCategory.ProductivityAssistant,
+                    Category = EngineCategory.ProductivityTools,
                     Status = EngineStatus.Ready
                 },
 
@@ -381,7 +381,7 @@ namespace SmartBrowserAI.Services
                     Description = "AI-powered workspace",
                     Url = "https://notion.so",
                     IconPath = "/Resources/Icons/notion.png",
-                    Category = EngineCategory.ProductivityAssistant,
+                    Category = EngineCategory.ProductivityTools,
                     Status = EngineStatus.Ready
                 },
                 new AIEngine
@@ -391,7 +391,7 @@ namespace SmartBrowserAI.Services
                     Description = "AI meeting transcription",
                     Url = "https://otter.ai",
                     IconPath = "/Resources/Icons/otter.png",
-                    Category = EngineCategory.ProductivityAssistant,
+                    Category = EngineCategory.ProductivityTools,
                     Status = EngineStatus.Ready
                 },
                 new AIEngine

@@ -11,7 +11,9 @@ using System.Windows.Data;
 using System.Windows.Markup;
 using System.Windows.Input;
 using Microsoft.Web.WebView2.Core;
+using Microsoft.Web.WebView2.Wpf;
 using SmartBrowserAI.Models;
+using SmartBrowserAI.Services;
 using SmartBrowserAI.Helpers;
 using System;
 using System.Threading.Tasks;
@@ -30,11 +32,21 @@ public partial class MainWindow : Window
     private bool _isWebViewInitialized = false;
     private string _currentCategoryFilter = "All";
 
+    // Smart Session Management
+    private ISmartWebViewManager? _sessionManager;
+    private ILoggingService? _loggingService;
+    private ISessionPersistenceService? _persistenceService;
+    private Controls.VisualFeedbackManager? _visualFeedbackManager;
+
     public MainWindow()
     {
         try
         {
             InitializeComponent();
+
+            // Initialize services
+            InitializeServices();
+
             InitializeEngines();
             InitializeCategoryFilter();
             PopulateEnginesList();
@@ -54,12 +66,41 @@ public partial class MainWindow : Window
 
             // Prevent window from being closed, hide instead
             Closing += MainWindow_Closing;
+
+            // Auto-save on window state changes
+            StateChanged += MainWindow_StateChanged;
+            Deactivated += MainWindow_Deactivated;
+
+
         }
         catch (Exception ex)
         {
             MessageBox.Show($"Error initializing application: {ex.Message}", "Error",
                           MessageBoxButton.OK, MessageBoxImage.Error);
         }
+    }
+
+    private void InitializeServices()
+    {
+        // Initialize logging service
+        _loggingService = new LoggingService();
+
+        // Initialize persistence service
+        _persistenceService = new SessionPersistenceService(_loggingService);
+
+        // Initialize session manager
+        _sessionManager = new SmartWebViewManager(_loggingService, _persistenceService);
+
+        // Subscribe to session manager events
+        if (_sessionManager != null)
+        {
+            _sessionManager.EngineSwitchStarted += OnEngineSwitchStarted;
+            _sessionManager.EngineSwitchCompleted += OnEngineSwitchCompleted;
+            _sessionManager.SessionStateChanged += OnSessionStateChanged;
+            _sessionManager.MemoryCleanupPerformed += OnMemoryCleanupPerformed;
+        }
+
+        _loggingService?.LogInfo("Services initialized successfully");
     }
 
     private async void MainWindow_Loaded(object sender, RoutedEventArgs e)
@@ -75,7 +116,7 @@ public partial class MainWindow : Window
 
             // Hide WebView and show a fallback message
             WebViewControl.Visibility = Visibility.Collapsed;
-            LoadingIndicator.Visibility = Visibility.Visible;
+            ModernLoadingIndicator.Visibility = Visibility.Visible;
         }
     }
 
@@ -83,58 +124,51 @@ public partial class MainWindow : Window
     {
         _allEngines = new List<AIEngine>
         {
-            // TOP 10 AI ENGINES (2024/2025) - Most Popular First
+            // ✅ AI CHAT PLATFORMS - Interactive AI Conversations (12 websites)
             new AIEngine { Id = "chatgpt", Name = "ChatGPT", Description = "OpenAI's flagship conversational AI with GPT-4o", Url = "https://chat.openai.com", IconPath = "💬", Category = EngineCategory.ConversationalAI },
             new AIEngine { Id = "claude", Name = "Claude", Description = "Anthropic's polite and contextual AI assistant", Url = "https://claude.ai", IconPath = "🧠", Category = EngineCategory.ConversationalAI },
             new AIEngine { Id = "gemini", Name = "Google Gemini", Description = "Google's advanced multimodal AI model", Url = "https://gemini.google.com", IconPath = "✨", Category = EngineCategory.ConversationalAI },
-            new AIEngine { Id = "copilot", Name = "Microsoft Copilot", Description = "Microsoft's AI assistant integrated with Office 365", Url = "https://copilot.microsoft.com", IconPath = "🤖", Category = EngineCategory.ProductivityAssistant },
-            new AIEngine { Id = "perplexity", Name = "Perplexity", Description = "AI search engine with sourced answers", Url = "https://perplexity.ai", IconPath = "🔍", Category = EngineCategory.ConversationalSearch },
-            new AIEngine { Id = "deepseek", Name = "DeepSeek", Description = "Research-focused AI for deep topic exploration", Url = "https://chat.deepseek.com", IconPath = "🔬", Category = EngineCategory.ResearchLearning },
+            new AIEngine { Id = "copilot", Name = "Microsoft Copilot", Description = "Microsoft's AI assistant integrated with Office 365", Url = "https://copilot.microsoft.com", IconPath = "🤖", Category = EngineCategory.ConversationalAI },
+            new AIEngine { Id = "perplexity", Name = "Perplexity", Description = "AI search engine with sourced answers", Url = "https://perplexity.ai", IconPath = "🔍", Category = EngineCategory.ConversationalAI },
+            new AIEngine { Id = "deepseek", Name = "DeepSeek", Description = "Research-focused AI for deep topic exploration", Url = "https://chat.deepseek.com", IconPath = "🔬", Category = EngineCategory.ConversationalAI },
             new AIEngine { Id = "grok", Name = "Grok", Description = "xAI's conversational AI with real-time data", Url = "https://grok.com", IconPath = "⚡", Category = EngineCategory.ConversationalAI },
             new AIEngine { Id = "pi", Name = "Pi (Personal Intelligence)", Description = "Inflection AI's personal assistant", Url = "https://pi.ai", IconPath = "🤖", Category = EngineCategory.ConversationalAI },
-            new AIEngine { Id = "poe", Name = "Poe", Description = "Multi-model AI platform by Quora", Url = "https://poe.com", IconPath = "🤖", Category = EngineCategory.MultiModelChat },
-            new AIEngine { Id = "intercom-fin", Name = "Intercom Fin", Description = "GPT-4 powered customer engagement AI", Url = "https://www.intercom.com/fin", IconPath = "💼", Category = EngineCategory.ProductivityAssistant },
+            new AIEngine { Id = "poe", Name = "Poe", Description = "Multi-model AI platform by Quora", Url = "https://poe.com", IconPath = "🤖", Category = EngineCategory.ConversationalAI },
+            new AIEngine { Id = "character", Name = "Character.AI", Description = "AI character conversations and roleplay", Url = "https://character.ai", IconPath = "🎭", Category = EngineCategory.ConversationalAI },
+            new AIEngine { Id = "you", Name = "You.com", Description = "AI search and chat platform", Url = "https://you.com", IconPath = "🔍", Category = EngineCategory.ConversationalAI },
+            new AIEngine { Id = "lechat-mistral", Name = "Le Chat (Mistral AI)", Description = "Privacy-focused AI chatbot with minimal data collection", Url = "https://chat.mistral.ai", IconPath = "🔒", Category = EngineCategory.ConversationalAI },
 
-            // Additional Popular AI Engines
-            new AIEngine { Id = "character", Name = "Character.AI", Description = "AI character conversations and roleplay", Url = "https://character.ai", IconPath = "🎭", Category = EngineCategory.AIPersonalities },
-            new AIEngine { Id = "you", Name = "You.com", Description = "AI search and chat platform", Url = "https://you.com", IconPath = "🔍", Category = EngineCategory.ConversationalSearch },
-
-            // Privacy-focused Search Engines
-            new AIEngine { Id = "google", Name = "Google", Description = "World's most popular search engine", Url = "https://google.com", IconPath = "🔍", Category = EngineCategory.ConversationalSearch },
-            new AIEngine { Id = "startpage", Name = "Startpage", Description = "Anonymous Google Results", Url = "https://startpage.com", IconPath = "🔒", Category = EngineCategory.PrivacySearch },
+            // ✅ SEARCH ENGINES - Interactive Search Functionality (6 websites)
+            new AIEngine { Id = "google", Name = "Google", Description = "World's most popular search engine", Url = "https://google.com", IconPath = "🔍", Category = EngineCategory.PrivacySearch },
+            new AIEngine { Id = "startpage", Name = "Startpage", Description = "Anonymous Google Results", Url = "https://www.startpage.com", IconPath = "🔒", Category = EngineCategory.PrivacySearch },
             new AIEngine { Id = "brave", Name = "Brave Search", Description = "Private/Anonymous Search Engine", Url = "https://search.brave.com", IconPath = "🦁", Category = EngineCategory.PrivacySearch },
             new AIEngine { Id = "qwant", Name = "Qwant", Description = "European Privacy-focused Search", Url = "https://qwant.com", IconPath = "🇪🇺", Category = EngineCategory.PrivacySearch },
             new AIEngine { Id = "swisscows", Name = "Swisscows", Description = "Family-friendly, Privacy Search", Url = "https://swisscows.com", IconPath = "🐄", Category = EngineCategory.PrivacySearch },
             new AIEngine { Id = "mojeek", Name = "Mojeek", Description = "Independent Private Search Engine", Url = "https://mojeek.com", IconPath = "🔍", Category = EngineCategory.PrivacySearch },
 
-            // AI Art Generation
-            new AIEngine { Id = "midjourney", Name = "Midjourney", Description = "AI Art Generation", Url = "https://midjourney.com", IconPath = "🎨", Category = EngineCategory.AIArtGeneration },
+            // ✅ AI TOOLS/APPLICATIONS - Direct-use AI Applications (12 websites)
             new AIEngine { Id = "dalle", Name = "DALL-E", Description = "OpenAI's image generator", Url = "https://openai.com/dall-e-2", IconPath = "🖼️", Category = EngineCategory.AIArtGeneration },
-
-            // Translation & Writing Aid
             new AIEngine { Id = "deepl", Name = "DeepL", Description = "Translation & Writing Aid", Url = "https://deepl.com", IconPath = "🌐", Category = EngineCategory.TranslationWriting },
             new AIEngine { Id = "quillbot", Name = "QuillBot", Description = "Paraphrasing & Writing", Url = "https://quillbot.com", IconPath = "✍️", Category = EngineCategory.ParaphrasingWriting },
             new AIEngine { Id = "grammarly", Name = "Grammarly", Description = "Writing Enhancement", Url = "https://grammarly.com", IconPath = "📝", Category = EngineCategory.WritingEnhancement },
-
-            // AI-powered Design & Creativity
             new AIEngine { Id = "canva", Name = "Canva", Description = "AI-powered Design", Url = "https://canva.com", IconPath = "🎨", Category = EngineCategory.DesignCreativity },
             new AIEngine { Id = "removebg", Name = "Remove.bg", Description = "Image Background Removal", Url = "https://remove.bg", IconPath = "🖼️", Category = EngineCategory.BackgroundRemoval },
-
-            // Productivity Assistant
-            new AIEngine { Id = "copilot", Name = "Microsoft Copilot", Description = "Productivity Assistant", Url = "https://copilot.microsoft.com", IconPath = "🤖", Category = EngineCategory.ProductivityAssistant },
-            new AIEngine { Id = "zapier", Name = "Zapier", Description = "Workflow Automation", Url = "https://zapier.com", IconPath = "⚡", Category = EngineCategory.WorkflowAutomation },
-
-            // Video & Voice Generation
             new AIEngine { Id = "capcut", Name = "CapCut", Description = "AI Video Editing", Url = "https://capcut.com", IconPath = "🎬", Category = EngineCategory.VideoEditing },
             new AIEngine { Id = "elevenlabs", Name = "ElevenLabs", Description = "Voice Generation", Url = "https://elevenlabs.io", IconPath = "🗣️", Category = EngineCategory.VoiceGeneration },
             new AIEngine { Id = "suno", Name = "Suno", Description = "AI Music Generation", Url = "https://suno.ai", IconPath = "🎵", Category = EngineCategory.MusicGeneration },
-
-            // AI APIs & Open-source
             new AIEngine { Id = "deepai", Name = "DeepAI", Description = "AI APIs / Image Generation", Url = "https://deepai.org", IconPath = "🔧", Category = EngineCategory.AIAPIs },
             new AIEngine { Id = "huggingface", Name = "Hugging Face", Description = "Open-source AI Models", Url = "https://huggingface.co", IconPath = "🤗", Category = EngineCategory.OpenSourceAI },
+            new AIEngine { Id = "quizizz", Name = "Quizizz", Description = "AI-powered Learning", Url = "https://quizizz.com", IconPath = "📚", Category = EngineCategory.ResearchLearning },
 
-            // Research & Learning
-            new AIEngine { Id = "quizizz", Name = "Quizizz", Description = "AI-powered Learning", Url = "https://quizizz.com", IconPath = "📚", Category = EngineCategory.ResearchLearning }
+            // ✅ INTERACTIVE TOOLS - Online Tools and Demos (8 websites)
+            new AIEngine { Id = "shodan", Name = "Shodan", Description = "Search engine for Internet-connected devices and services", Url = "https://www.shodan.io", IconPath = "🌐", Category = EngineCategory.OSINTTools },
+            new AIEngine { Id = "pentest-tools", Name = "Pentest-Tools.com", Description = "Comprehensive online penetration testing platform with ML-enhanced vulnerability scanners", Url = "https://pentest-tools.com", IconPath = "🛡️", Category = EngineCategory.PenetrationTesting },
+            new AIEngine { Id = "postman", Name = "Postman", Description = "API development and testing platform", Url = "https://www.postman.com", IconPath = "📮", Category = EngineCategory.APITesting },
+            new AIEngine { Id = "notion", Name = "Notion", Description = "All-in-one workspace for notes, docs, and project management", Url = "https://www.notion.so", IconPath = "📝", Category = EngineCategory.ProductivityTools },
+            new AIEngine { Id = "monday", Name = "Monday.com", Description = "Work management platform with workflow automation", Url = "https://monday.com", IconPath = "📅", Category = EngineCategory.ProductivityTools },
+            new AIEngine { Id = "unsplash", Name = "Unsplash", Description = "High-quality free stock photography platform", Url = "https://unsplash.com", IconPath = "📸", Category = EngineCategory.DesignResources },
+            new AIEngine { Id = "archive-org", Name = "Archive.org (Wayback Machine)", Description = "Digital library and internet archive", Url = "https://archive.org", IconPath = "📚", Category = EngineCategory.ResearchTools },
+            new AIEngine { Id = "haveibeenpwned", Name = "Have I Been Pwned", Description = "Data breach notification and password security service", Url = "https://haveibeenpwned.com", IconPath = "🔓", Category = EngineCategory.SecurityTools }
         };
     }
 
@@ -240,6 +274,19 @@ public partial class MainWindow : Window
             "AIPersonalities" => "👥",
             "AIAPIs" => "🔌",
             "ConversationalSearch" => "🔍",
+
+            // NEW CATEGORIES - 2024/2025 Expansion Icons
+            "PenetrationTesting" => "🛡️",
+            "OSINTTools" => "🕵️",
+            "PrivacyAI" => "🔐",
+            "PrivacyTools" => "🔒",
+            "APITesting" => "🧪",
+            "DeveloperTools" => "👨‍💻",
+            "DesignTools" => "🎨",
+            "ProductivityTools" => "📊",
+            "DesignResources" => "🖼️",
+            "ResearchTools" => "🔬",
+            "SecurityTools" => "🛡️",
             _ => "🏷️"
         };
     }
@@ -594,18 +641,30 @@ public partial class MainWindow : Window
         }
     }
 
-    private void SelectEngine(AIEngine engine)
+    private async void SelectEngine(AIEngine engine)
     {
         _selectedEngine = engine;
         UpdateCurrentEngineDisplay();
         UpdateEngineSelection();
-        LoadEngineInWebView();
+
+        // Use session manager if available, otherwise fallback to old method
+        if (_sessionManager != null && _isWebViewInitialized)
+        {
+            await LoadEngineWithSessionManagerAsync(engine);
+        }
+        else
+        {
+            LoadEngineInWebView();
+        }
     }
 
     private void UpdateCurrentEngineDisplay()
     {
-        // Update loading URL text only
-        LoadingUrlText.Text = _selectedEngine.Url;
+        // Update modern loading indicator with engine info
+        if (_selectedEngine != null)
+        {
+            ModernLoadingIndicator.SetEngineInfo(_selectedEngine.Name, _selectedEngine.Url);
+        }
     }
 
     private async Task InitializeWebViewAsync()
@@ -622,8 +681,50 @@ public partial class MainWindow : Window
             // Configure WebView2 settings for optimal performance
             ConfigureWebViewSettings();
 
+            // Initialize Visual Feedback Manager
+            _visualFeedbackManager = new Controls.VisualFeedbackManager(
+                ModernLoadingIndicator,
+                WebViewTransitionContainer,
+                StatusText,
+                this
+            );
+
+            // Initialize Smart Session Manager
+            if (_sessionManager != null)
+            {
+                // Use optimized settings for better switching performance
+                var cacheSettings = new SessionCacheSettings
+                {
+                    MaxCachedSessions = 8, // More cached sessions for faster switching
+                    MaxSessionAgeMinutes = 45, // Keep sessions longer
+                    AutoSaveToDisk = true,
+                    EnablePreloading = true,
+                    PreloadCount = 4, // Preload more engines
+                    CleanupIntervalMinutes = 15, // Less frequent cleanup
+                    CompressSessionData = false, // Disable compression for speed
+                    EnableSessionRestore = true
+                };
+
+                await _sessionManager.InitializeAsync(WebViewControl, cacheSettings);
+
+                // Show preloading feedback
+                if (_visualFeedbackManager != null)
+                {
+                    var topEngines = _allEngines.Take(5).ToList();
+                    await _visualFeedbackManager.ShowPreloadingAsync(topEngines);
+                }
+
+                // Preload top engines immediately
+                await _sessionManager.PreloadEnginesAsync(_allEngines.Take(5));
+            }
+
             _isWebViewInitialized = true;
-            LoadEngineInWebView();
+
+            // Load initial engine using session manager
+            if (_selectedEngine != null)
+            {
+                await LoadEngineWithSessionManagerAsync(_selectedEngine);
+            }
         }
         catch (Exception ex)
         {
@@ -701,23 +802,38 @@ public partial class MainWindow : Window
 
     private void ShowLoading()
     {
-        LoadingIndicator.Visibility = Visibility.Visible;
+        ModernLoadingIndicator.Visibility = Visibility.Visible;
+        ModernLoadingIndicator.IsLoading = true;
+
+        // Update loading info if engine is selected
+        if (_selectedEngine != null)
+        {
+            ModernLoadingIndicator.SetEngineInfo(_selectedEngine.Name, _selectedEngine.Url);
+        }
+
         WebViewControl.Visibility = Visibility.Collapsed;
         ErrorIndicator.Visibility = Visibility.Collapsed;
-        StatusText.Text = $"Loading {_selectedEngine.Name}...";
+        StatusText.Text = $"Loading {_selectedEngine?.Name ?? "AI Engine"}...";
     }
 
     private void ShowWebView()
     {
-        LoadingIndicator.Visibility = Visibility.Collapsed;
+        ModernLoadingIndicator.IsLoading = false;
+        ModernLoadingIndicator.Visibility = Visibility.Collapsed;
         WebViewControl.Visibility = Visibility.Visible;
         ErrorIndicator.Visibility = Visibility.Collapsed;
         StatusText.Text = $"🔥 Joss Mase 🧠 @[Engine AI] ✨ @[Claude] with ❤️ 🔥";
     }
 
+    private void HideLoading()
+    {
+        ShowWebView();
+    }
+
     private void ShowError(string message)
     {
-        LoadingIndicator.Visibility = Visibility.Collapsed;
+        ModernLoadingIndicator.IsLoading = false;
+        ModernLoadingIndicator.Visibility = Visibility.Collapsed;
         WebViewControl.Visibility = Visibility.Collapsed;
         ErrorIndicator.Visibility = Visibility.Visible;
         ErrorMessageText.Text = message;
@@ -927,7 +1043,137 @@ public partial class MainWindow : Window
         }
     }
 
-    public void RefreshWebView()
+    private async Task LoadEngineWithSessionManagerAsync(AIEngine engine)
+    {
+        if (_sessionManager == null) return;
+
+        try
+        {
+            // Show loading immediately for better UX
+            ShowLoading();
+
+            // Start switching in background
+            var switchTask = _sessionManager.SwitchToEngineAsync(engine);
+
+            // Preload next likely engines while switching
+            _ = Task.Run(async () =>
+            {
+                try
+                {
+                    var nextEngines = GetNextLikelyEngines(engine);
+                    await _sessionManager.PreloadEnginesAsync(nextEngines);
+                }
+                catch (Exception ex)
+                {
+                    _loggingService?.LogError("Failed to preload engines", ex);
+                }
+            });
+
+            var success = await switchTask;
+
+            if (!success)
+            {
+                // Fallback to traditional loading
+                LoadEngineInWebView();
+            }
+        }
+        catch (Exception ex)
+        {
+            _loggingService?.LogError($"Failed to load engine with session manager: {engine.Name}", ex);
+            ShowError($"Failed to load {engine.Name}: {ex.Message}");
+        }
+    }
+
+    private IEnumerable<AIEngine> GetNextLikelyEngines(AIEngine currentEngine)
+    {
+        // Get engines from same category or popular ones
+        var sameCategory = _allEngines
+            .Where(e => e.Category == currentEngine.Category && e.Id != currentEngine.Id)
+            .Take(2);
+
+        var popular = _allEngines
+            .Where(e => e.Id != currentEngine.Id && !sameCategory.Contains(e))
+            .Take(1);
+
+        return sameCategory.Concat(popular);
+    }
+
+    // Session Manager Event Handlers
+    private void OnEngineSwitchStarted(object? sender, AIEngine engine)
+    {
+        // UI updates on UI thread for immediate response
+        Dispatcher.BeginInvoke(async () =>
+        {
+            if (_visualFeedbackManager != null)
+            {
+                await _visualFeedbackManager.ShowEngineSwitchingAsync(_selectedEngine, engine);
+            }
+            else
+            {
+                // Fallback to basic loading
+                ShowLoading();
+            }
+        });
+        _loggingService?.LogInfo($"Engine switch started: {engine.Name}");
+    }
+
+    private void OnEngineSwitchCompleted(object? sender, AIEngine engine)
+    {
+        // UI updates on UI thread for immediate response
+        Dispatcher.BeginInvoke(async () =>
+        {
+            if (_visualFeedbackManager != null)
+            {
+                await _visualFeedbackManager.ShowConnectionSuccessAsync(engine);
+
+                // Hide loading after success animation
+                await Task.Delay(1000);
+                HideLoading();
+            }
+            else
+            {
+                // Fallback to basic success
+                ModernLoadingIndicator.ShowSuccess($"Connected to {engine.Name}");
+                await Task.Delay(800);
+                HideLoading();
+            }
+        });
+        _loggingService?.LogInfo($"Engine switch completed: {engine.Name}");
+    }
+
+    private void OnSessionStateChanged(object? sender, WebViewSessionState session)
+    {
+        // Update UI based on session state if needed
+        _loggingService?.LogInfo($"Session state changed for engine: {session.EngineId}");
+    }
+
+    private void OnMemoryCleanupPerformed(object? sender, string message)
+    {
+        _loggingService?.LogInfo($"Memory cleanup: {message}");
+    }
+
+    public async void RefreshWebView(RefreshType refreshType = RefreshType.Reload)
+    {
+        if (_sessionManager != null && _isWebViewInitialized)
+        {
+            try
+            {
+                await _sessionManager.RefreshCurrentEngineAsync(refreshType);
+            }
+            catch (Exception ex)
+            {
+                _loggingService?.LogError("Failed to refresh with session manager", ex);
+                // Fallback to traditional refresh
+                RefreshWebViewTraditional();
+            }
+        }
+        else
+        {
+            RefreshWebViewTraditional();
+        }
+    }
+
+    private void RefreshWebViewTraditional()
     {
         if (_isWebViewInitialized && _selectedEngine != null)
         {
@@ -953,7 +1199,74 @@ public partial class MainWindow : Window
         RefreshWebView();
     }
 
-    private void MainWindow_Closing(object? sender, CancelEventArgs e)
+    private void RefreshMenu_RightClick(object sender, MouseButtonEventArgs e)
+    {
+        RefreshOptionsPopup.IsOpen = true;
+    }
+
+    private void RefreshReload_Click(object sender, RoutedEventArgs e)
+    {
+        RefreshOptionsPopup.IsOpen = false;
+        RefreshWebView(RefreshType.Reload);
+    }
+
+    private void RefreshReset_Click(object sender, RoutedEventArgs e)
+    {
+        RefreshOptionsPopup.IsOpen = false;
+        RefreshWebView(RefreshType.ResetToOriginal);
+    }
+
+    private void RefreshHard_Click(object sender, RoutedEventArgs e)
+    {
+        RefreshOptionsPopup.IsOpen = false;
+        RefreshWebView(RefreshType.HardRefresh);
+    }
+
+    private void RefreshForce_Click(object sender, RoutedEventArgs e)
+    {
+        RefreshOptionsPopup.IsOpen = false;
+        RefreshWebView(RefreshType.ForceRefresh);
+    }
+
+    private void MainWindow_KeyDown(object sender, KeyEventArgs e)
+    {
+        // Handle keyboard shortcuts for refresh operations
+        if (e.Key == Key.F5)
+        {
+            if (Keyboard.Modifiers == ModifierKeys.None)
+            {
+                // F5 - Standard reload
+                RefreshWebView(RefreshType.Reload);
+                e.Handled = true;
+            }
+            else if (Keyboard.Modifiers == ModifierKeys.Control)
+            {
+                // Ctrl+F5 - Hard refresh
+                RefreshWebView(RefreshType.HardRefresh);
+                e.Handled = true;
+            }
+            else if (Keyboard.Modifiers == ModifierKeys.Shift)
+            {
+                // Shift+F5 - Force refresh
+                RefreshWebView(RefreshType.ForceRefresh);
+                e.Handled = true;
+            }
+        }
+        else if (e.Key == Key.Home && Keyboard.Modifiers == ModifierKeys.Control)
+        {
+            // Ctrl+Home - Reset to original URL
+            RefreshWebView(RefreshType.ResetToOriginal);
+            e.Handled = true;
+        }
+        else if (e.Key == Key.R && Keyboard.Modifiers == ModifierKeys.Control)
+        {
+            // Ctrl+R - Standard reload (alternative to F5)
+            RefreshWebView(RefreshType.Reload);
+            e.Handled = true;
+        }
+    }
+
+    private async void MainWindow_Closing(object? sender, CancelEventArgs e)
     {
         // Prevent the window from actually closing, hide it instead
         // Only allow closing if the application is shutting down
@@ -965,7 +1278,57 @@ public partial class MainWindow : Window
         }
         else
         {
+            // Save current session before closing
+            if (_sessionManager != null)
+            {
+                try
+                {
+                    await _sessionManager.SaveCurrentSessionAsync();
+                    await _sessionManager.DisposeAsync();
+                }
+                catch (Exception ex)
+                {
+                    _loggingService?.LogError("Failed to cleanup session manager on close", ex);
+                }
+            }
+
             System.Diagnostics.Debug.WriteLine("MainWindow: Application is shutting down, allowing close");
         }
     }
+
+    private async void MainWindow_StateChanged(object? sender, EventArgs e)
+    {
+        // Auto-save when window is minimized
+        if (WindowState == WindowState.Minimized && _sessionManager != null)
+        {
+            try
+            {
+                await _sessionManager.SaveCurrentSessionAsync();
+                _loggingService?.LogInfo("Auto-saved session on window minimize");
+            }
+            catch (Exception ex)
+            {
+                _loggingService?.LogError("Failed to auto-save on window minimize", ex);
+            }
+        }
+    }
+
+    private async void MainWindow_Deactivated(object? sender, EventArgs e)
+    {
+        // Auto-save when window loses focus (user switches to another app)
+        if (_sessionManager != null)
+        {
+            try
+            {
+                await _sessionManager.SaveCurrentSessionAsync();
+                _loggingService?.LogInfo("Auto-saved session on window deactivate");
+            }
+            catch (Exception ex)
+            {
+                _loggingService?.LogError("Failed to auto-save on window deactivate", ex);
+            }
+        }
+    }
+
+
 }

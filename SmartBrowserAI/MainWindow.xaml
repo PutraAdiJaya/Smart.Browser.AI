@@ -1,0 +1,445 @@
+﻿<Window x:Class="SmartBrowserAI.MainWindow"
+        xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:wv2="clr-namespace:Microsoft.Web.WebView2.Wpf;assembly=Microsoft.Web.WebView2.Wpf"
+        Title="Smart Browser AI"
+        Height="600" Width="1000"
+        MinHeight="500" MinWidth="800"
+        WindowStartupLocation="CenterScreen"
+        Background="{StaticResource BgPrimaryBrush}"
+        Icon="{StaticResource AppIcon}">
+
+    <!-- Multiple layer structure for proper z-ordering -->
+    <Grid>
+        <!-- Layer 1: Main Content (lowest) -->
+        <Grid x:Name="MainContentGrid" Panel.ZIndex="1">
+            <Grid.ColumnDefinitions>
+                <ColumnDefinition Width="340" x:Name="SidebarColumn"/>
+                <ColumnDefinition Width="*"/>
+            </Grid.ColumnDefinitions>
+
+        <!-- Sidebar with enhanced animations -->
+        <Grid Grid.Column="0" x:Name="SidebarGrid">
+            <Grid.RenderTransform>
+                <TranslateTransform x:Name="SidebarTransform" X="0"/>
+            </Grid.RenderTransform>
+
+            <Border Background="{StaticResource BgSecondaryBrush}"
+                    BorderBrush="{StaticResource BgTertiaryBrush}"
+                    BorderThickness="0,0,1,0">
+
+            <Grid Margin="16">
+                <Grid.RowDefinitions>
+                    <RowDefinition Height="Auto"/>  <!-- Header -->
+                    <RowDefinition Height="Auto"/>  <!-- Current Engine -->
+                    <RowDefinition Height="Auto"/>  <!-- Search Box -->
+                    <RowDefinition Height="Auto"/>  <!-- Category Filter -->
+                    <RowDefinition Height="*"/>     <!-- AI Engines List -->
+                </Grid.RowDefinitions>
+
+                <!-- App Header with Rocket Icon -->
+                <Grid Grid.Row="0" Margin="0,0,0,16">
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="*"/>
+                        <ColumnDefinition Width="Auto"/>
+                    </Grid.ColumnDefinitions>
+
+                    <StackPanel Grid.Column="0"
+                               Orientation="Horizontal">
+                        <!-- Rocket Icon Circle -->
+                        <Border Background="{StaticResource AuroraGradientBrush}"
+                               CornerRadius="20"
+                               Width="40" Height="40"
+                               Margin="0,0,12,0">
+                            <TextBlock Text="🚀"
+                                      FontSize="20"
+                                      HorizontalAlignment="Center"
+                                      VerticalAlignment="Center"/>
+                        </Border>
+
+                        <!-- App Title -->
+                        <StackPanel VerticalAlignment="Center">
+                            <TextBlock Text="Smart Browser AI"
+                                      Foreground="{StaticResource TextPrimaryBrush}"
+                                      FontSize="16"
+                                      FontWeight="SemiBold"/>
+                            <TextBlock Text="AI Engine Browser"
+                                      Foreground="{StaticResource TextMutedBrush}"
+                                      FontSize="11"/>
+                        </StackPanel>
+                    </StackPanel>
+
+                    <!-- Control Buttons -->
+                    <StackPanel Grid.Column="1"
+                               Orientation="Horizontal"
+                               VerticalAlignment="Center">
+                        <!-- Exit Button -->
+                        <Button x:Name="ExitButton"
+                               Background="Transparent"
+                               BorderThickness="0"
+                               Padding="8"
+                               Cursor="Hand"
+                               Click="ExitButton_Click"
+                               ToolTip="Exit Application"
+                               Margin="0,0,4,0">
+                            <TextBlock Text="✕"
+                                      Foreground="{StaticResource TextMutedBrush}"
+                                      FontSize="14"/>
+                        </Button>
+
+                        <!-- Toggle Button -->
+                        <Button x:Name="SidebarToggleButton"
+                               Background="Transparent"
+                               BorderThickness="0"
+                               Padding="8"
+                               Cursor="Hand"
+                               Click="HamburgerButton_Click"
+                               ToolTip="Toggle Sidebar">
+                            <TextBlock Text="☰"
+                                      Foreground="{StaticResource TextSecondaryBrush}"
+                                      FontSize="16"/>
+                        </Button>
+                    </StackPanel>
+                </Grid>
+
+
+
+
+
+                <!-- AI Engines Title -->
+                <TextBlock Grid.Row="2"
+                          Text="AI Engines"
+                          Foreground="{StaticResource TextPrimaryBrush}"
+                          FontSize="16"
+                          FontWeight="Medium"
+                          Margin="0,0,0,16"/>
+
+                <!-- Search Box -->
+                <Border Grid.Row="2"
+                       Background="{StaticResource BgTertiaryBrush}"
+                       CornerRadius="6"
+                       Padding="6,2"
+                       Margin="0,0,0,12"
+                       Height="28">
+                    <Grid>
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="*"/>
+                            <ColumnDefinition Width="Auto"/>
+                        </Grid.ColumnDefinitions>
+
+                        <TextBox Grid.Column="0"
+                                x:Name="SearchBox"
+                                Background="Transparent"
+                                BorderThickness="0"
+                                Foreground="{StaticResource TextPrimaryBrush}"
+                                FontSize="12"
+                                Padding="0"
+                                VerticalAlignment="Center"
+                                Height="20"
+                                Text="Search engines..."
+                                GotFocus="SearchBox_GotFocus"
+                                LostFocus="SearchBox_LostFocus"
+                                TextChanged="SearchBox_TextChanged"/>
+
+                        <TextBlock Grid.Column="1"
+                                  Text="🔍"
+                                  Foreground="{StaticResource TextMutedBrush}"
+                                  FontSize="12"
+                                  VerticalAlignment="Center"/>
+                    </Grid>
+                </Border>
+
+                <!-- Modern Dropdown with Border -->
+                <Border Grid.Row="3"
+                       Background="{StaticResource BgSecondaryBrush}"
+                       BorderBrush="{StaticResource BgHoverBrush}"
+                       BorderThickness="1"
+                       CornerRadius="8"
+                       Padding="12,8"
+                       Margin="0,0,0,12">
+                    <Grid>
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="*"/>
+                            <ColumnDefinition Width="Auto"/>
+                        </Grid.ColumnDefinitions>
+
+                        <!-- Dropdown (Full Width) -->
+                        <ComboBox Grid.Column="0"
+                                 x:Name="ModernCategoryFilter"
+                                 Background="Transparent"
+                                 BorderThickness="0"
+                                 Foreground="{StaticResource TextPrimaryBrush}"
+                                 FontSize="13"
+                                 FontWeight="Medium"
+                                 VerticalAlignment="Center"
+                                 SelectionChanged="ModernCategoryFilter_SelectionChanged"
+                                 Style="{StaticResource ModernComboBoxStyle}">
+                            <ComboBoxItem Content="All Categories" Tag="All"/>
+                        </ComboBox>
+
+                        <!-- Count Badge -->
+                        <Border Grid.Column="1"
+                               x:Name="CategoryCountBadge"
+                               Background="{StaticResource PrimaryBrush}"
+                               CornerRadius="10"
+                               Padding="8,4"
+                               VerticalAlignment="Center"
+                               Margin="12,0,0,0">
+                            <TextBlock x:Name="CategoryCountText"
+                                      Text="27"
+                                      Foreground="White"
+                                      FontSize="11"
+                                      FontWeight="Medium"/>
+                        </Border>
+                    </Grid>
+                </Border>
+
+                <!-- AI Engines List with Custom Scrollbar -->
+                <ScrollViewer Grid.Row="4"
+                             VerticalScrollBarVisibility="Auto"
+                             HorizontalScrollBarVisibility="Disabled"
+                             Margin="0,0,4,0">
+                    <ScrollViewer.Resources>
+                        <Style TargetType="ScrollBar" BasedOn="{StaticResource CustomScrollBarStyle}"/>
+                    </ScrollViewer.Resources>
+                    <StackPanel x:Name="EnginesList" Margin="0,0,4,0">
+                        <!-- Engines will be populated in code-behind -->
+                    </StackPanel>
+                </ScrollViewer>
+                </Grid>
+            </Border>
+        </Grid>
+
+        <!-- Main Content Area -->
+        <Grid Grid.Column="1" Background="{StaticResource BgPrimaryBrush}">
+            <Grid.RowDefinitions>
+                <RowDefinition Height="*"/>
+                <RowDefinition Height="Auto"/>
+            </Grid.RowDefinitions>
+
+
+
+            <!-- WebView2 Container -->
+            <Grid Grid.Row="0" Panel.ZIndex="-1000">
+                <!-- Loading Indicator -->
+                <Border x:Name="LoadingIndicator"
+                       Background="{StaticResource BgPrimaryBrush}"
+                       Visibility="Visible"
+                       Panel.ZIndex="-999">
+                    <StackPanel HorizontalAlignment="Center"
+                               VerticalAlignment="Center">
+                        <Border Background="{StaticResource AuroraGradientBrush}"
+                               CornerRadius="40"
+                               Width="80" Height="80"
+                               Margin="0,0,0,24">
+                            <TextBlock Text="🚀"
+                                     FontSize="32"
+                                     HorizontalAlignment="Center"
+                                     VerticalAlignment="Center"/>
+                        </Border>
+                        <TextBlock Text="Loading AI Engine..."
+                                  Foreground="{StaticResource TextPrimaryBrush}"
+                                  FontSize="18"
+                                  FontWeight="Medium"
+                                  HorizontalAlignment="Center"
+                                  Margin="0,0,0,8"/>
+                        <TextBlock x:Name="LoadingUrlText"
+                                  Text="https://chatgpt.com"
+                                  Foreground="{StaticResource TextSecondaryBrush}"
+                                  FontSize="12"
+                                  HorizontalAlignment="Center"/>
+                    </StackPanel>
+                </Border>
+
+                <!-- WebView2 Control -->
+                <wv2:WebView2 x:Name="WebViewControl"
+                             Visibility="Collapsed"
+                             NavigationStarting="WebView_NavigationStarting"
+                             NavigationCompleted="WebView_NavigationCompleted"
+                             CoreWebView2InitializationCompleted="WebView_CoreWebView2InitializationCompleted"
+                             Panel.ZIndex="-1000"/>
+
+                <!-- Error State -->
+                <Border x:Name="ErrorIndicator"
+                       Background="{StaticResource BgPrimaryBrush}"
+                       Visibility="Collapsed"
+                       Panel.ZIndex="-998">
+                    <StackPanel HorizontalAlignment="Center"
+                               VerticalAlignment="Center">
+                        <TextBlock Text="⚠️"
+                                  FontSize="48"
+                                  HorizontalAlignment="Center"
+                                  Margin="0,0,0,16"/>
+                        <TextBlock Text="Failed to Load"
+                                  Foreground="{StaticResource TextPrimaryBrush}"
+                                  FontSize="18"
+                                  FontWeight="Medium"
+                                  HorizontalAlignment="Center"
+                                  Margin="0,0,0,8"/>
+                        <TextBlock x:Name="ErrorMessageText"
+                                  Text="Unable to load the AI engine"
+                                  Foreground="{StaticResource TextSecondaryBrush}"
+                                  FontSize="12"
+                                  HorizontalAlignment="Center"
+                                  Margin="0,0,0,16"/>
+                        <Button Background="{StaticResource PrimaryBrush}"
+                               BorderThickness="0"
+                               Padding="16,8"
+                               Cursor="Hand"
+                               Click="RetryButton_Click">
+                            <TextBlock Text="Retry"
+                                      Foreground="White"
+                                      FontSize="12"/>
+                        </Button>
+                    </StackPanel>
+                </Border>
+            </Grid>
+
+
+
+            <!-- Status Bar -->
+            <Border Grid.Row="1"
+                   Background="{StaticResource BgSecondaryBrush}"
+                   BorderBrush="{StaticResource BgTertiaryBrush}"
+                   BorderThickness="0,1,0,0"
+                   Padding="16,0"
+                   Height="32">
+                <Grid>
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="Auto"/>
+                        <ColumnDefinition Width="*"/>
+                        <ColumnDefinition Width="Auto"/>
+                    </Grid.ColumnDefinitions>
+
+                    <!-- Toggle Sidebar Button (Left) -->
+                    <Button Grid.Column="0"
+                           x:Name="FooterToggleSidebar"
+                           Background="Transparent"
+                           BorderThickness="0"
+                           Padding="8,0"
+                           Cursor="Hand"
+                           Click="HamburgerButton_Click"
+                           ToolTip="Toggle Sidebar"
+                           Height="32">
+                        <StackPanel Orientation="Horizontal">
+                            <TextBlock Text="☰"
+                                      Foreground="{StaticResource TextSecondaryBrush}"
+                                      FontSize="12"
+                                      VerticalAlignment="Center"
+                                      Margin="0,0,4,0"/>
+                            <TextBlock Text="Sidebar"
+                                      Foreground="{StaticResource TextSecondaryBrush}"
+                                      FontSize="9"
+                                      VerticalAlignment="Center"/>
+                        </StackPanel>
+                    </Button>
+
+                    <!-- Status Text (Center) -->
+                    <TextBlock Grid.Column="1"
+                              x:Name="StatusText"
+                              Text="🔥 Joss Mase 🧠 @[Engine AI] ✨ @[Claude] with ❤️ 🔥"
+                              Foreground="{StaticResource PrimaryBrush}"
+                              FontSize="10"
+                              VerticalAlignment="Center"
+                              HorizontalAlignment="Center"/>
+
+                    <!-- Action Buttons (Right) -->
+                    <StackPanel Grid.Column="2"
+                               Orientation="Horizontal">
+
+                        <!-- Refresh Button -->
+                        <Button x:Name="FooterRefresh"
+                               Background="Transparent"
+                               BorderThickness="0"
+                               Padding="8,0"
+                               Cursor="Hand"
+                               Click="FooterRefresh_Click"
+                               ToolTip="Refresh Current Engine"
+                               Height="32"
+                               Margin="0,0,4,0">
+                            <StackPanel Orientation="Horizontal">
+                                <TextBlock Text="🔄"
+                                          Foreground="{StaticResource TextSecondaryBrush}"
+                                          FontSize="12"
+                                          VerticalAlignment="Center"
+                                          Margin="0,0,4,0"/>
+                                <TextBlock Text="Refresh"
+                                          Foreground="{StaticResource TextSecondaryBrush}"
+                                          FontSize="9"
+                                          VerticalAlignment="Center"/>
+                            </StackPanel>
+                        </Button>
+
+                        <!-- Open Browser Button -->
+                        <Button x:Name="FooterOpenBrowser"
+                               Background="Transparent"
+                               BorderThickness="0"
+                               Padding="8,0"
+                               Cursor="Hand"
+                               Click="LaunchButton_Click"
+                               ToolTip="Open in External Browser"
+                               Height="32">
+                            <StackPanel Orientation="Horizontal">
+                                <TextBlock Text="🚀"
+                                          Foreground="{StaticResource TextSecondaryBrush}"
+                                          FontSize="12"
+                                          VerticalAlignment="Center"
+                                          Margin="0,0,4,0"/>
+                                <TextBlock Text="Browser"
+                                          Foreground="{StaticResource TextSecondaryBrush}"
+                                          FontSize="9"
+                                          VerticalAlignment="Center"/>
+                            </StackPanel>
+                        </Button>
+                    </StackPanel>
+
+
+                </Grid>
+            </Border>
+        </Grid>
+
+        </Grid>
+
+        <!-- Layer 2: Overlay Elements (highest) -->
+        <Grid Panel.ZIndex="10000" IsHitTestVisible="True">
+            <!-- Minimize Indicator (Hidden Sidebar) -->
+            <Border x:Name="MinimizeIndicator"
+                   Background="{StaticResource AuroraGradientBrush}"
+                   CornerRadius="0,12,12,0"
+                   Width="40" Height="100"
+                   HorizontalAlignment="Left"
+                   VerticalAlignment="Top"
+                   Margin="0,50,0,0"
+                   Cursor="Hand"
+                   Visibility="Collapsed"
+                   MouseLeftButtonUp="MinimizeIndicator_Click"
+                   ToolTip="Click to Show Sidebar"
+                   IsHitTestVisible="True">
+            <Border.Effect>
+                <DropShadowEffect Color="Cyan" BlurRadius="20" ShadowDepth="0" Opacity="0.7"/>
+            </Border.Effect>
+            <StackPanel HorizontalAlignment="Center" VerticalAlignment="Center">
+                <TextBlock Text="☰"
+                          Foreground="White"
+                          FontSize="20"
+                          FontWeight="Bold"
+                          HorizontalAlignment="Center"
+                          Margin="0,0,0,8"/>
+                <TextBlock Text="🚀"
+                          Foreground="White"
+                          FontSize="16"
+                          HorizontalAlignment="Center"
+                          Margin="0,0,0,8"/>
+                <TextBlock Text="SHOW"
+                          Foreground="White"
+                          FontSize="8"
+                          FontWeight="Bold"
+                          HorizontalAlignment="Center"/>
+            </StackPanel>
+            </Border>
+
+
+        </Grid>
+
+    </Grid>
+</Window>

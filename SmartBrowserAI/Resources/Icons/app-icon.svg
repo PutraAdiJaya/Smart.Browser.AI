@@ -1,0 +1,95 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<svg width="256" height="256" viewBox="0 0 256 256" xmlns="http://www.w3.org/2000/svg">
+  <defs>
+    <!-- Aurora Gradient Background -->
+    <radialGradient id="backgroundGradient" cx="50%" cy="30%" r="70%">
+      <stop offset="0%" style="stop-color:#8B5CF6;stop-opacity:1" />
+      <stop offset="30%" style="stop-color:#A855F7;stop-opacity:1" />
+      <stop offset="60%" style="stop-color:#C084FC;stop-opacity:1" />
+      <stop offset="100%" style="stop-color:#DDD6FE;stop-opacity:1" />
+    </radialGradient>
+    
+    <!-- Inner Gradient -->
+    <linearGradient id="innerGradient" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" style="stop-color:#06B6D4;stop-opacity:1" />
+      <stop offset="50%" style="stop-color:#3B82F6;stop-opacity:1" />
+      <stop offset="100%" style="stop-color:#8B5CF6;stop-opacity:1" />
+    </linearGradient>
+    
+    <!-- Brain/AI Symbol Gradient -->
+    <linearGradient id="brainGradient" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" style="stop-color:#F8FAFC;stop-opacity:1" />
+      <stop offset="50%" style="stop-color:#E2E8F0;stop-opacity:1" />
+      <stop offset="100%" style="stop-color:#CBD5E1;stop-opacity:1" />
+    </linearGradient>
+    
+    <!-- Glow Effect -->
+    <filter id="glow">
+      <feGaussianBlur stdDeviation="3" result="coloredBlur"/>
+      <feMerge> 
+        <feMergeNode in="coloredBlur"/>
+        <feMergeNode in="SourceGraphic"/>
+      </feMerge>
+    </filter>
+    
+    <!-- Drop Shadow -->
+    <filter id="dropshadow" x="-50%" y="-50%" width="200%" height="200%">
+      <feDropShadow dx="0" dy="4" stdDeviation="8" flood-color="#000000" flood-opacity="0.25"/>
+    </filter>
+  </defs>
+  
+  <!-- Main Circle Background -->
+  <circle cx="128" cy="128" r="120" fill="url(#backgroundGradient)" filter="url(#dropshadow)"/>
+  
+  <!-- Inner Circle -->
+  <circle cx="128" cy="128" r="90" fill="url(#innerGradient)" opacity="0.8"/>
+  
+  <!-- AI Brain Symbol -->
+  <g transform="translate(128, 128)" filter="url(#glow)">
+    <!-- Central Core -->
+    <circle cx="0" cy="0" r="25" fill="url(#brainGradient)" opacity="0.9"/>
+    
+    <!-- Neural Network Connections -->
+    <g stroke="url(#brainGradient)" stroke-width="2" fill="none" opacity="0.7">
+      <!-- Top connections -->
+      <path d="M 0,-25 Q -15,-40 -30,-35 Q -45,-30 -40,-15"/>
+      <path d="M 0,-25 Q 15,-40 30,-35 Q 45,-30 40,-15"/>
+      
+      <!-- Side connections -->
+      <path d="M 25,0 Q 40,-15 35,-30 Q 30,-45 15,-40"/>
+      <path d="M -25,0 Q -40,-15 -35,-30 Q -30,-45 -15,-40"/>
+      <path d="M 25,0 Q 40,15 35,30 Q 30,45 15,40"/>
+      <path d="M -25,0 Q -40,15 -35,30 Q -30,45 -15,40"/>
+      
+      <!-- Bottom connections -->
+      <path d="M 0,25 Q -15,40 -30,35 Q -45,30 -40,15"/>
+      <path d="M 0,25 Q 15,40 30,35 Q 45,30 40,15"/>
+    </g>
+    
+    <!-- Neural Nodes -->
+    <g fill="url(#brainGradient)">
+      <circle cx="-35" cy="-20" r="4"/>
+      <circle cx="35" cy="-20" r="4"/>
+      <circle cx="-35" cy="20" r="4"/>
+      <circle cx="35" cy="20" r="4"/>
+      <circle cx="0" cy="-35" r="4"/>
+      <circle cx="0" cy="35" r="4"/>
+      <circle cx="-20" cy="-35" r="3"/>
+      <circle cx="20" cy="-35" r="3"/>
+      <circle cx="-20" cy="35" r="3"/>
+      <circle cx="20" cy="35" r="3"/>
+    </g>
+    
+    <!-- Browser Window Symbol -->
+    <g transform="translate(0, -5)">
+      <rect x="-15" y="-10" width="30" height="20" rx="3" fill="none" stroke="url(#brainGradient)" stroke-width="1.5" opacity="0.8"/>
+      <line x1="-15" y1="-5" x2="15" y2="-5" stroke="url(#brainGradient)" stroke-width="1" opacity="0.6"/>
+      <circle cx="-10" cy="-7.5" r="1" fill="url(#brainGradient)" opacity="0.6"/>
+      <circle cx="-6" cy="-7.5" r="1" fill="url(#brainGradient)" opacity="0.6"/>
+      <circle cx="-2" cy="-7.5" r="1" fill="url(#brainGradient)" opacity="0.6"/>
+    </g>
+  </g>
+  
+  <!-- Outer Ring Accent -->
+  <circle cx="128" cy="128" r="115" fill="none" stroke="url(#innerGradient)" stroke-width="2" opacity="0.5"/>
+</svg>

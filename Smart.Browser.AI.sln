@@ -1,0 +1,24 @@
+Microsoft Visual Studio Solution File, Format Version 12.00
+# Visual Studio Version 17
+VisualStudioVersion = 17.5.2.0
+MinimumVisualStudioVersion = 10.0.40219.1
+Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "SmartBrowserAI", "SmartBrowserAI\SmartBrowserAI.csproj", "{DD1E80C1-729F-C3E5-C3E2-550EB3A36E6D}"
+EndProject
+Global
+	GlobalSection(SolutionConfigurationPlatforms) = preSolution
+		Debug|Any CPU = Debug|Any CPU
+		Release|Any CPU = Release|Any CPU
+	EndGlobalSection
+	GlobalSection(ProjectConfigurationPlatforms) = postSolution
+		{DD1E80C1-729F-C3E5-C3E2-550EB3A36E6D}.Debug|Any CPU.ActiveCfg = Debug|Any CPU
+		{DD1E80C1-729F-C3E5-C3E2-550EB3A36E6D}.Debug|Any CPU.Build.0 = Debug|Any CPU
+		{DD1E80C1-729F-C3E5-C3E2-550EB3A36E6D}.Release|Any CPU.ActiveCfg = Release|Any CPU
+		{DD1E80C1-729F-C3E5-C3E2-550EB3A36E6D}.Release|Any CPU.Build.0 = Release|Any CPU
+	EndGlobalSection
+	GlobalSection(SolutionProperties) = preSolution
+		HideSolutionNode = FALSE
+	EndGlobalSection
+	GlobalSection(ExtensibilityGlobals) = postSolution
+		SolutionGuid = {29287AD1-8A6B-48D0-B59A-0CC2A7668378}
+	EndGlobalSection
+EndGlobal

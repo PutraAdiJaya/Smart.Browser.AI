@@ -1,0 +1,971 @@
+using System.Collections.Generic;
+using System.ComponentModel;
+using System.Diagnostics;
+using System.IO;
+using System.Linq;
+using System.Windows;
+using System.Windows.Controls;
+using System.Windows.Media;
+using System.Windows.Media.Animation;
+using System.Windows.Data;
+using System.Windows.Markup;
+using System.Windows.Input;
+using Microsoft.Web.WebView2.Core;
+using SmartBrowserAI.Models;
+using SmartBrowserAI.Helpers;
+using System;
+using System.Threading.Tasks;
+
+namespace SmartBrowserAI;
+
+/// <summary>
+/// Interaction logic for MainWindow.xaml
+/// </summary>
+public partial class MainWindow : Window
+{
+    private List<AIEngine> _allEngines = new();
+    private List<AIEngine> _filteredEngines = new();
+    private AIEngine? _selectedEngine;
+    private bool _isSidebarVisible = true;
+    private bool _isWebViewInitialized = false;
+    private string _currentCategoryFilter = "All";
+
+    public MainWindow()
+    {
+        try
+        {
+            InitializeComponent();
+            InitializeEngines();
+            InitializeCategoryFilter();
+            PopulateEnginesList();
+
+            // Set default search box text
+            SearchBox.Foreground = new SolidColorBrush(Colors.Gray);
+
+            // Set default engine (ChatGPT is first in the list)
+            _selectedEngine = _allEngines?.FirstOrDefault() ?? new AIEngine { Name = "ChatGPT", IconPath = "💬", Url = "https://chat.openai.com" };
+            UpdateCurrentEngineDisplay();
+
+            // Initialize sidebar state
+            MinimizeIndicator.Visibility = _isSidebarVisible ? Visibility.Collapsed : Visibility.Visible;
+
+            // Initialize WebView after everything else is set up
+            Loaded += MainWindow_Loaded;
+
+            // Prevent window from being closed, hide instead
+            Closing += MainWindow_Closing;
+        }
+        catch (Exception ex)
+        {
+            MessageBox.Show($"Error initializing application: {ex.Message}", "Error",
+                          MessageBoxButton.OK, MessageBoxImage.Error);
+        }
+    }
+
+    private async void MainWindow_Loaded(object sender, RoutedEventArgs e)
+    {
+        try
+        {
+            await InitializeWebViewAsync();
+        }
+        catch (Exception ex)
+        {
+            MessageBox.Show($"WebView initialization error: {ex.Message}\n\nThe application will continue without WebView.",
+                          "WebView Error", MessageBoxButton.OK, MessageBoxImage.Warning);
+
+            // Hide WebView and show a fallback message
+            WebViewControl.Visibility = Visibility.Collapsed;
+            LoadingIndicator.Visibility = Visibility.Visible;
+        }
+    }
+
+    private void InitializeEngines()
+    {
+        _allEngines = new List<AIEngine>
+        {
+            // TOP 10 AI ENGINES (2024/2025) - Most Popular First
+            new AIEngine { Id = "chatgpt", Name = "ChatGPT", Description = "OpenAI's flagship conversational AI with GPT-4o", Url = "https://chat.openai.com", IconPath = "💬", Category = EngineCategory.ConversationalAI },
+            new AIEngine { Id = "claude", Name = "Claude", Description = "Anthropic's polite and contextual AI assistant", Url = "https://claude.ai", IconPath = "🧠", Category = EngineCategory.ConversationalAI },
+            new AIEngine { Id = "gemini", Name = "Google Gemini", Description = "Google's advanced multimodal AI model", Url = "https://gemini.google.com", IconPath = "✨", Category = EngineCategory.ConversationalAI },
+            new AIEngine { Id = "copilot", Name = "Microsoft Copilot", Description = "Microsoft's AI assistant integrated with Office 365", Url = "https://copilot.microsoft.com", IconPath = "🤖", Category = EngineCategory.ProductivityAssistant },
+            new AIEngine { Id = "perplexity", Name = "Perplexity", Description = "AI search engine with sourced answers", Url = "https://perplexity.ai", IconPath = "🔍", Category = EngineCategory.ConversationalSearch },
+            new AIEngine { Id = "deepseek", Name = "DeepSeek", Description = "Research-focused AI for deep topic exploration", Url = "https://chat.deepseek.com", IconPath = "🔬", Category = EngineCategory.ResearchLearning },
+            new AIEngine { Id = "grok", Name = "Grok", Description = "xAI's conversational AI with real-time data", Url = "https://grok.com", IconPath = "⚡", Category = EngineCategory.ConversationalAI },
+            new AIEngine { Id = "pi", Name = "Pi (Personal Intelligence)", Description = "Inflection AI's personal assistant", Url = "https://pi.ai", IconPath = "🤖", Category = EngineCategory.ConversationalAI },
+            new AIEngine { Id = "poe", Name = "Poe", Description = "Multi-model AI platform by Quora", Url = "https://poe.com", IconPath = "🤖", Category = EngineCategory.MultiModelChat },
+            new AIEngine { Id = "intercom-fin", Name = "Intercom Fin", Description = "GPT-4 powered customer engagement AI", Url = "https://www.intercom.com/fin", IconPath = "💼", Category = EngineCategory.ProductivityAssistant },
+
+            // Additional Popular AI Engines
+            new AIEngine { Id = "character", Name = "Character.AI", Description = "AI character conversations and roleplay", Url = "https://character.ai", IconPath = "🎭", Category = EngineCategory.AIPersonalities },
+            new AIEngine { Id = "you", Name = "You.com", Description = "AI search and chat platform", Url = "https://you.com", IconPath = "🔍", Category = EngineCategory.ConversationalSearch },
+
+            // Privacy-focused Search Engines
+            new AIEngine { Id = "google", Name = "Google", Description = "World's most popular search engine", Url = "https://google.com", IconPath = "🔍", Category = EngineCategory.ConversationalSearch },
+            new AIEngine { Id = "startpage", Name = "Startpage", Description = "Anonymous Google Results", Url = "https://startpage.com", IconPath = "🔒", Category = EngineCategory.PrivacySearch },
+            new AIEngine { Id = "brave", Name = "Brave Search", Description = "Private/Anonymous Search Engine", Url = "https://search.brave.com", IconPath = "🦁", Category = EngineCategory.PrivacySearch },
+            new AIEngine { Id = "qwant", Name = "Qwant", Description = "European Privacy-focused Search", Url = "https://qwant.com", IconPath = "🇪🇺", Category = EngineCategory.PrivacySearch },
+            new AIEngine { Id = "swisscows", Name = "Swisscows", Description = "Family-friendly, Privacy Search", Url = "https://swisscows.com", IconPath = "🐄", Category = EngineCategory.PrivacySearch },
+            new AIEngine { Id = "mojeek", Name = "Mojeek", Description = "Independent Private Search Engine", Url = "https://mojeek.com", IconPath = "🔍", Category = EngineCategory.PrivacySearch },
+
+            // AI Art Generation
+            new AIEngine { Id = "midjourney", Name = "Midjourney", Description = "AI Art Generation", Url = "https://midjourney.com", IconPath = "🎨", Category = EngineCategory.AIArtGeneration },
+            new AIEngine { Id = "dalle", Name = "DALL-E", Description = "OpenAI's image generator", Url = "https://openai.com/dall-e-2", IconPath = "🖼️", Category = EngineCategory.AIArtGeneration },
+
+            // Translation & Writing Aid
+            new AIEngine { Id = "deepl", Name = "DeepL", Description = "Translation & Writing Aid", Url = "https://deepl.com", IconPath = "🌐", Category = EngineCategory.TranslationWriting },
+            new AIEngine { Id = "quillbot", Name = "QuillBot", Description = "Paraphrasing & Writing", Url = "https://quillbot.com", IconPath = "✍️", Category = EngineCategory.ParaphrasingWriting },
+            new AIEngine { Id = "grammarly", Name = "Grammarly", Description = "Writing Enhancement", Url = "https://grammarly.com", IconPath = "📝", Category = EngineCategory.WritingEnhancement },
+
+            // AI-powered Design & Creativity
+            new AIEngine { Id = "canva", Name = "Canva", Description = "AI-powered Design", Url = "https://canva.com", IconPath = "🎨", Category = EngineCategory.DesignCreativity },
+            new AIEngine { Id = "removebg", Name = "Remove.bg", Description = "Image Background Removal", Url = "https://remove.bg", IconPath = "🖼️", Category = EngineCategory.BackgroundRemoval },
+
+            // Productivity Assistant
+            new AIEngine { Id = "copilot", Name = "Microsoft Copilot", Description = "Productivity Assistant", Url = "https://copilot.microsoft.com", IconPath = "🤖", Category = EngineCategory.ProductivityAssistant },
+            new AIEngine { Id = "zapier", Name = "Zapier", Description = "Workflow Automation", Url = "https://zapier.com", IconPath = "⚡", Category = EngineCategory.WorkflowAutomation },
+
+            // Video & Voice Generation
+            new AIEngine { Id = "capcut", Name = "CapCut", Description = "AI Video Editing", Url = "https://capcut.com", IconPath = "🎬", Category = EngineCategory.VideoEditing },
+            new AIEngine { Id = "elevenlabs", Name = "ElevenLabs", Description = "Voice Generation", Url = "https://elevenlabs.io", IconPath = "🗣️", Category = EngineCategory.VoiceGeneration },
+            new AIEngine { Id = "suno", Name = "Suno", Description = "AI Music Generation", Url = "https://suno.ai", IconPath = "🎵", Category = EngineCategory.MusicGeneration },
+
+            // AI APIs & Open-source
+            new AIEngine { Id = "deepai", Name = "DeepAI", Description = "AI APIs / Image Generation", Url = "https://deepai.org", IconPath = "🔧", Category = EngineCategory.AIAPIs },
+            new AIEngine { Id = "huggingface", Name = "Hugging Face", Description = "Open-source AI Models", Url = "https://huggingface.co", IconPath = "🤗", Category = EngineCategory.OpenSourceAI },
+
+            // Research & Learning
+            new AIEngine { Id = "quizizz", Name = "Quizizz", Description = "AI-powered Learning", Url = "https://quizizz.com", IconPath = "📚", Category = EngineCategory.ResearchLearning }
+        };
+    }
+
+    private void InitializeCategoryFilter()
+    {
+        // Clear existing items
+        ModernCategoryFilter.Items.Clear();
+
+        // Add "All Categories" first
+        var allItem = new ComboBoxItem
+        {
+            Content = CreateDropdownItem("🌟", "All Categories", _allEngines.Count),
+            Tag = "All"
+        };
+        ModernCategoryFilter.Items.Add(allItem);
+
+        // Get used categories and create dropdown items
+        var usedCategories = _allEngines
+            .Select(e => e.Category)
+            .Distinct()
+            .OrderBy(c => CategoryHelper.GetCategoryDisplayName(c));
+
+        foreach (var category in usedCategories)
+        {
+            var count = _allEngines.Count(e => e.Category == category);
+            var icon = GetCategoryIcon(category.ToString());
+            var displayName = CategoryHelper.GetCategoryDisplayName(category);
+
+            var item = new ComboBoxItem
+            {
+                Content = CreateDropdownItem(icon, displayName, count),
+                Tag = category.ToString()
+            };
+            ModernCategoryFilter.Items.Add(item);
+        }
+
+        ModernCategoryFilter.SelectedIndex = 0;
+        UpdateCategoryDisplay("All", "All Categories", _allEngines.Count);
+    }
+
+    private StackPanel CreateDropdownItem(string icon, string text, int count)
+    {
+        var panel = new StackPanel { Orientation = Orientation.Horizontal };
+
+        // Icon for dropdown items
+        var iconBlock = new TextBlock
+        {
+            Text = icon,
+            FontSize = 14,
+            Margin = new Thickness(0, 0, 8, 0),
+            VerticalAlignment = VerticalAlignment.Center
+        };
+
+        // Text
+        var textBlock = new TextBlock
+        {
+            Text = text,
+            FontSize = 12,
+            FontWeight = FontWeights.Medium,
+            VerticalAlignment = VerticalAlignment.Center
+        };
+
+        panel.Children.Add(iconBlock);
+        panel.Children.Add(textBlock);
+
+        return panel;
+    }
+
+    private void UpdateCategoryDisplay(string categoryKey, string displayName, int count)
+    {
+        // Update count badge
+        CategoryCountText.Text = count.ToString();
+
+        // Update badge color based on category
+        var (bgColor, _) = GetPillColors(categoryKey);
+        CategoryCountBadge.Background = new SolidColorBrush(bgColor);
+    }
+
+    // Pills methods removed - now using modern dropdown
+
+    private string GetCategoryIcon(string categoryKey)
+    {
+        return categoryKey switch
+        {
+            "All" => "🌟",
+            "ConversationalAI" => "💬",
+            "PrivacySearch" => "🔒",
+            "AIArtGeneration" => "🎨",
+            "TranslationWriting" => "✍️",
+            "DesignCreativity" => "🎭",
+            "ProductivityAssistant" => "⚡",
+            "ResearchLearning" => "📚",
+            "VideoEditing" => "🎬",
+            "VoiceGeneration" => "🎤",
+            "WorkflowAutomation" => "🔄",
+            "ImageProcessing" => "🖼️",
+            "MusicGeneration" => "🎵",
+            "OpenSourceAI" => "🔓",
+            "MultiModelChat" => "🤖",
+            "BackgroundRemoval" => "✂️",
+            "ParaphrasingWriting" => "📝",
+            "WritingEnhancement" => "✨",
+            "AIPersonalities" => "👥",
+            "AIAPIs" => "🔌",
+            "ConversationalSearch" => "🔍",
+            _ => "🏷️"
+        };
+    }
+
+    private void UpdatePillAppearance(Button pill, bool isSelected)
+    {
+        if (isSelected)
+        {
+            // Selected state - vibrant colors
+            var categoryKey = pill.Tag.ToString();
+            var (bgColor, shadowColor) = GetPillColors(categoryKey);
+
+            pill.Background = new SolidColorBrush(bgColor);
+            pill.BorderBrush = new SolidColorBrush(bgColor);
+            pill.Foreground = Brushes.White;
+
+            // Glowing effect
+            pill.Effect = new System.Windows.Media.Effects.DropShadowEffect
+            {
+                Color = shadowColor,
+                Direction = 270,
+                ShadowDepth = 1,
+                BlurRadius = 6,
+                Opacity = 0.6
+            };
+        }
+        else
+        {
+            // Unselected state - subtle with hint of color
+            var categoryKey = pill.Tag.ToString();
+            var (bgColor, _) = GetPillColors(categoryKey);
+
+            // Very subtle background with color hint
+            pill.Background = new SolidColorBrush(Color.FromRgb(55, 65, 81)); // Darker gray
+            pill.BorderBrush = new SolidColorBrush(Color.FromArgb(80, bgColor.R, bgColor.G, bgColor.B)); // More visible color hint
+            pill.Foreground = new SolidColorBrush(Color.FromRgb(203, 213, 225)); // Lighter gray for better readability
+            pill.Effect = null;
+        }
+
+        // Apply simple rounded corners using resources
+        try
+        {
+            ApplyPillStyle(pill);
+        }
+        catch
+        {
+            // Fallback: just set basic properties
+            pill.BorderThickness = new Thickness(1);
+            pill.Cursor = System.Windows.Input.Cursors.Hand;
+        }
+    }
+
+    private (Color bgColor, Color shadowColor) GetPillColors(string categoryKey)
+    {
+        return categoryKey switch
+        {
+            "All" => (Color.FromRgb(124, 58, 237), Color.FromRgb(109, 40, 217)), // Vibrant Purple
+            "ConversationalAI" => (Color.FromRgb(37, 99, 235), Color.FromRgb(29, 78, 216)), // Bright Blue
+            "PrivacySearch" => (Color.FromRgb(22, 163, 74), Color.FromRgb(21, 128, 61)), // Vibrant Green
+            "AIArtGeneration" => (Color.FromRgb(147, 51, 234), Color.FromRgb(126, 34, 206)), // Rich Purple
+            "TranslationWriting" => (Color.FromRgb(234, 88, 12), Color.FromRgb(194, 65, 12)), // Bright Orange
+            "DesignCreativity" => (Color.FromRgb(219, 39, 119), Color.FromRgb(190, 24, 93)), // Hot Pink
+            "ProductivityAssistant" => (Color.FromRgb(13, 148, 136), Color.FromRgb(15, 118, 110)), // Teal
+            "ResearchLearning" => (Color.FromRgb(124, 58, 237), Color.FromRgb(109, 40, 217)), // Violet
+            "VideoEditing" => (Color.FromRgb(220, 38, 38), Color.FromRgb(185, 28, 28)), // Bright Red
+            "VoiceGeneration" => (Color.FromRgb(217, 119, 6), Color.FromRgb(180, 83, 9)), // Amber
+            "WorkflowAutomation" => (Color.FromRgb(8, 145, 178), Color.FromRgb(14, 116, 144)), // Cyan
+            "ImageProcessing" => (Color.FromRgb(101, 163, 13), Color.FromRgb(77, 124, 15)), // Lime
+            "MusicGeneration" => (Color.FromRgb(225, 29, 72), Color.FromRgb(190, 18, 60)), // Rose
+            "OpenSourceAI" => (Color.FromRgb(5, 150, 105), Color.FromRgb(6, 120, 86)), // Emerald
+            "MultiModelChat" => (Color.FromRgb(67, 56, 202), Color.FromRgb(55, 48, 163)), // Deep Indigo
+            "BackgroundRemoval" => (Color.FromRgb(107, 114, 128), Color.FromRgb(75, 85, 99)), // Slate
+            "ParaphrasingWriting" => (Color.FromRgb(245, 158, 11), Color.FromRgb(217, 119, 6)), // Yellow
+            "WritingEnhancement" => (Color.FromRgb(16, 185, 129), Color.FromRgb(5, 150, 105)), // Emerald
+            "AIPersonalities" => (Color.FromRgb(225, 29, 72), Color.FromRgb(190, 18, 60)), // Rose
+            "AIAPIs" => (Color.FromRgb(71, 85, 105), Color.FromRgb(51, 65, 85)), // Dark Slate
+            "ConversationalSearch" => (Color.FromRgb(8, 145, 178), Color.FromRgb(14, 116, 144)), // Cyan
+            _ => (Color.FromRgb(107, 114, 128), Color.FromRgb(75, 85, 99)) // Default gray
+        };
+    }
+
+    private void PopulateEnginesList()
+    {
+        EnginesList.Children.Clear();
+
+        // Apply category filter
+        _filteredEngines = _currentCategoryFilter == "All"
+            ? _allEngines.ToList()
+            : _allEngines.Where(e => e.Category.ToString() == _currentCategoryFilter).ToList();
+
+        foreach (var engine in _filteredEngines)
+        {
+            var engineButton = CreateEngineButton(engine);
+            EnginesList.Children.Add(engineButton);
+        }
+
+        // Update selection after populating
+        UpdateEngineSelection();
+    }
+
+    private ControlTemplate CreatePillTemplate()
+    {
+        var template = new ControlTemplate(typeof(Button));
+
+        // Create border element
+        var borderFactory = new FrameworkElementFactory(typeof(Border));
+        borderFactory.SetBinding(Border.BackgroundProperty, new Binding("Background") { RelativeSource = RelativeSource.TemplatedParent });
+        borderFactory.SetBinding(Border.BorderBrushProperty, new Binding("BorderBrush") { RelativeSource = RelativeSource.TemplatedParent });
+        borderFactory.SetBinding(Border.BorderThicknessProperty, new Binding("BorderThickness") { RelativeSource = RelativeSource.TemplatedParent });
+        borderFactory.SetValue(Border.CornerRadiusProperty, new CornerRadius(12));
+        borderFactory.SetValue(Border.PaddingProperty, new Thickness(0));
+
+        // Create content presenter
+        var contentFactory = new FrameworkElementFactory(typeof(ContentPresenter));
+        contentFactory.SetValue(ContentPresenter.HorizontalAlignmentProperty, HorizontalAlignment.Center);
+        contentFactory.SetValue(ContentPresenter.VerticalAlignmentProperty, VerticalAlignment.Center);
+        contentFactory.SetBinding(ContentPresenter.ContentProperty, new Binding("Content") { RelativeSource = RelativeSource.TemplatedParent });
+
+        borderFactory.AppendChild(contentFactory);
+        template.VisualTree = borderFactory;
+
+        // Add hover trigger
+        var hoverTrigger = new Trigger { Property = Button.IsMouseOverProperty, Value = true };
+        hoverTrigger.Setters.Add(new Setter(UIElement.OpacityProperty, 0.9));
+        template.Triggers.Add(hoverTrigger);
+
+        // Add press trigger
+        var pressTrigger = new Trigger { Property = Button.IsPressedProperty, Value = true };
+        pressTrigger.Setters.Add(new Setter(UIElement.OpacityProperty, 0.7));
+        template.Triggers.Add(pressTrigger);
+
+        return template;
+    }
+
+    private void ApplyPillStyle(Button pill)
+    {
+        // Create rounded pill style
+        var style = new Style(typeof(Button));
+
+        // Create template with more rounded corners
+        var template = new ControlTemplate(typeof(Button));
+        var border = new FrameworkElementFactory(typeof(Border));
+
+        // Bind properties
+        border.SetBinding(Border.BackgroundProperty, new Binding("Background") { RelativeSource = RelativeSource.TemplatedParent });
+        border.SetBinding(Border.BorderBrushProperty, new Binding("BorderBrush") { RelativeSource = RelativeSource.TemplatedParent });
+        border.SetBinding(Border.BorderThicknessProperty, new Binding("BorderThickness") { RelativeSource = RelativeSource.TemplatedParent });
+        border.SetValue(Border.CornerRadiusProperty, new CornerRadius(12)); // Compact rounded
+
+        // Add content presenter
+        var content = new FrameworkElementFactory(typeof(ContentPresenter));
+        content.SetValue(ContentPresenter.HorizontalAlignmentProperty, HorizontalAlignment.Center);
+        content.SetValue(ContentPresenter.VerticalAlignmentProperty, VerticalAlignment.Center);
+
+        border.AppendChild(content);
+        template.VisualTree = border;
+
+        // Add hover and press triggers
+        var hoverTrigger = new Trigger { Property = Button.IsMouseOverProperty, Value = true };
+        hoverTrigger.Setters.Add(new Setter(UIElement.OpacityProperty, 0.9));
+        template.Triggers.Add(hoverTrigger);
+
+        var pressTrigger = new Trigger { Property = Button.IsPressedProperty, Value = true };
+        pressTrigger.Setters.Add(new Setter(UIElement.OpacityProperty, 0.7));
+        template.Triggers.Add(pressTrigger);
+
+        style.Setters.Add(new Setter(Button.TemplateProperty, template));
+        style.Setters.Add(new Setter(Button.CursorProperty, System.Windows.Input.Cursors.Hand));
+
+        pill.Style = style;
+    }
+
+    // CategoryPill_Click removed - now using modern dropdown
+
+    private Border CreateEngineButton(AIEngine engine)
+    {
+        var border = new Border();
+
+        // Apply the enhanced style
+        border.Style = (Style)FindResource("EngineItemStyle");
+        border.Background = (Brush)FindResource("BgTransparentBrush");
+
+        var stackPanel = new StackPanel();
+
+        var titlePanel = new StackPanel { Orientation = Orientation.Horizontal };
+
+        var iconText = new TextBlock
+        {
+            Text = engine.IconPath,
+            FontSize = 18, // Increased from 16
+            Margin = new Thickness(0, 0, 8, 0),
+            Foreground = new SolidColorBrush((Color)ColorConverter.ConvertFromString("#A855F7")) // Purple color
+        };
+
+        var nameText = new TextBlock
+        {
+            Text = engine.Name,
+            Foreground = new SolidColorBrush((Color)ColorConverter.ConvertFromString("#f8fafc")),
+            FontSize = 15,
+            FontWeight = FontWeights.Medium
+        };
+
+        titlePanel.Children.Add(iconText);
+        titlePanel.Children.Add(nameText);
+
+        // Add category pill
+        var categoryPill = new Border
+        {
+            Background = CategoryHelper.GetCategoryColor(engine.Category),
+            CornerRadius = new CornerRadius(10),
+            Padding = new Thickness(6, 2, 6, 2),
+            Margin = new Thickness(8, 0, 0, 0),
+            VerticalAlignment = VerticalAlignment.Center
+        };
+
+        var categoryText = new TextBlock
+        {
+            Text = CategoryHelper.GetCategoryDisplayName(engine.Category),
+            Foreground = Brushes.White,
+            FontSize = 9,
+            FontWeight = FontWeights.Medium
+        };
+
+        categoryPill.Child = categoryText;
+        titlePanel.Children.Add(categoryPill);
+
+        var descText = new TextBlock
+        {
+            Text = engine.Description,
+            Foreground = new SolidColorBrush((Color)ColorConverter.ConvertFromString("#94a3b8")),
+            FontSize = 12,
+            Margin = new Thickness(0, 4, 0, 0)
+        };
+
+        stackPanel.Children.Add(titlePanel);
+        stackPanel.Children.Add(descText);
+        border.Child = stackPanel;
+
+        // Store reference for selection highlighting
+        border.Tag = engine;
+
+        // Add click event
+        border.MouseLeftButtonUp += (s, e) => SelectEngine(engine);
+
+        // Enhanced hover effects with aurora gradient
+        border.MouseEnter += (s, e) =>
+        {
+            if (!IsSelectedEngine(engine))
+            {
+                var auroraGradient = (LinearGradientBrush)FindResource("AuroraHoverBrush");
+                border.Background = auroraGradient;
+
+                // Add glow effect
+                border.Effect = new System.Windows.Media.Effects.DropShadowEffect
+                {
+                    Color = Colors.Purple,
+                    BlurRadius = 15,
+                    ShadowDepth = 0,
+                    Opacity = 0.6
+                };
+            }
+        };
+
+        border.MouseLeave += (s, e) =>
+        {
+            if (!IsSelectedEngine(engine))
+            {
+                border.Background = (Brush)FindResource("BgTransparentBrush");
+                border.Effect = null;
+            }
+        };
+
+        return border;
+    }
+
+    private bool IsSelectedEngine(AIEngine engine)
+    {
+        return _selectedEngine != null && _selectedEngine.Id == engine.Id;
+    }
+
+    private void UpdateEngineSelection()
+    {
+        // Update all engine buttons to reflect selection
+        foreach (Border border in EnginesList.Children.OfType<Border>())
+        {
+            if (border.Tag is AIEngine engine)
+            {
+                var stackPanel = border.Child as StackPanel;
+                var titlePanel = stackPanel?.Children[0] as StackPanel;
+                var iconText = titlePanel?.Children[0] as TextBlock;
+                var nameText = titlePanel?.Children[1] as TextBlock;
+                var descText = stackPanel?.Children[1] as TextBlock;
+
+                if (IsSelectedEngine(engine))
+                {
+                    // Selected state - enhanced visibility
+                    if (iconText != null)
+                    {
+                        iconText.FontSize = 24; // Even larger for selected
+                        iconText.Foreground = new SolidColorBrush(Colors.White); // White for contrast
+                    }
+
+                    if (nameText != null)
+                    {
+                        nameText.Foreground = new SolidColorBrush(Colors.White); // White text
+                        nameText.FontWeight = FontWeights.Bold; // Bold for emphasis
+                        nameText.FontSize = 16; // Larger font
+                        nameText.Margin = new Thickness(0, 2, 0, 0); // Add top margin for better spacing
+                    }
+
+                    if (descText != null)
+                    {
+                        descText.Foreground = new SolidColorBrush((Color)ColorConverter.ConvertFromString("#E2E8F0")); // Light gray
+                        descText.FontSize = 13; // Slightly larger
+                    }
+
+                    border.Background = (LinearGradientBrush)FindResource("AuroraGradientBrush");
+                    border.Effect = new System.Windows.Media.Effects.DropShadowEffect
+                    {
+                        Color = Colors.Cyan,
+                        BlurRadius = 15,
+                        ShadowDepth = 0,
+                        Opacity = 0.6
+                    };
+                }
+                else
+                {
+                    // Normal state
+                    if (iconText != null)
+                    {
+                        iconText.FontSize = 18; // Normal size
+                        iconText.Foreground = new SolidColorBrush((Color)ColorConverter.ConvertFromString("#A855F7")); // Purple
+                    }
+
+                    if (nameText != null)
+                    {
+                        nameText.Foreground = new SolidColorBrush((Color)ColorConverter.ConvertFromString("#f8fafc")); // Normal white
+                        nameText.FontWeight = FontWeights.Medium; // Normal weight
+                        nameText.FontSize = 15; // Normal size
+                    }
+
+                    if (descText != null)
+                    {
+                        descText.Foreground = new SolidColorBrush((Color)ColorConverter.ConvertFromString("#94a3b8")); // Normal gray
+                        descText.FontSize = 12; // Normal size
+                    }
+
+                    border.Background = (Brush)FindResource("BgTransparentBrush");
+                    border.Effect = null;
+                }
+            }
+        }
+    }
+
+    private void SelectEngine(AIEngine engine)
+    {
+        _selectedEngine = engine;
+        UpdateCurrentEngineDisplay();
+        UpdateEngineSelection();
+        LoadEngineInWebView();
+    }
+
+    private void UpdateCurrentEngineDisplay()
+    {
+        // Update loading URL text only
+        LoadingUrlText.Text = _selectedEngine.Url;
+    }
+
+    private async Task InitializeWebViewAsync()
+    {
+        try
+        {
+            // Create WebView2 environment with caching enabled
+            var userDataFolder = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "SmartBrowserAI", "WebView2Cache");
+            Directory.CreateDirectory(userDataFolder);
+
+            var environment = await CoreWebView2Environment.CreateAsync(null, userDataFolder);
+            await WebViewControl.EnsureCoreWebView2Async(environment);
+
+            // Configure WebView2 settings for optimal performance
+            ConfigureWebViewSettings();
+
+            _isWebViewInitialized = true;
+            LoadEngineInWebView();
+        }
+        catch (Exception ex)
+        {
+            ShowError($"Failed to initialize WebView: {ex.Message}");
+        }
+    }
+
+    private void ConfigureWebViewSettings()
+    {
+        if (WebViewControl.CoreWebView2 == null) return;
+
+        var settings = WebViewControl.CoreWebView2.Settings;
+
+        // Enable caching and performance optimizations
+        settings.IsGeneralAutofillEnabled = true;
+        settings.IsPasswordAutosaveEnabled = true;
+        settings.AreDevToolsEnabled = false; // Disable for production
+        settings.AreDefaultScriptDialogsEnabled = true;
+        settings.AreHostObjectsAllowed = false;
+        settings.IsScriptEnabled = true;
+        settings.IsWebMessageEnabled = false;
+        settings.IsStatusBarEnabled = false;
+        settings.IsSwipeNavigationEnabled = true;
+        settings.IsPinchZoomEnabled = true;
+
+        // Add custom user agent for better compatibility
+        settings.UserAgent = "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0.0.0 Safari/537.36 SmartBrowserAI/1.0";
+
+        // Enable additional web features for better performance
+
+        // Set cache headers for better performance
+        WebViewControl.CoreWebView2.DOMContentLoaded += async (s, e) =>
+        {
+            try
+            {
+                // Inject performance optimizations
+                await WebViewControl.CoreWebView2.AddScriptToExecuteOnDocumentCreatedAsync(@"
+                    // Preload critical resources
+                    if ('serviceWorker' in navigator) {
+                        navigator.serviceWorker.register('/sw.js').catch(() => {});
+                    }
+
+                    // Optimize images loading
+                    document.addEventListener('DOMContentLoaded', function() {
+                        const images = document.querySelectorAll('img[data-src]');
+                        images.forEach(img => {
+                            img.src = img.dataset.src;
+                        });
+                    });
+                ");
+            }
+            catch
+            {
+                // Ignore script injection errors
+            }
+        };
+    }
+
+
+
+    private async void LoadEngineInWebView()
+    {
+        if (!_isWebViewInitialized || _selectedEngine == null) return;
+
+        try
+        {
+            ShowLoading();
+            WebViewControl.CoreWebView2.Navigate(_selectedEngine.Url);
+        }
+        catch (Exception ex)
+        {
+            ShowError($"Failed to load {_selectedEngine.Name}: {ex.Message}");
+        }
+    }
+
+    private void ShowLoading()
+    {
+        LoadingIndicator.Visibility = Visibility.Visible;
+        WebViewControl.Visibility = Visibility.Collapsed;
+        ErrorIndicator.Visibility = Visibility.Collapsed;
+        StatusText.Text = $"Loading {_selectedEngine.Name}...";
+    }
+
+    private void ShowWebView()
+    {
+        LoadingIndicator.Visibility = Visibility.Collapsed;
+        WebViewControl.Visibility = Visibility.Visible;
+        ErrorIndicator.Visibility = Visibility.Collapsed;
+        StatusText.Text = $"🔥 Joss Mase 🧠 @[Engine AI] ✨ @[Claude] with ❤️ 🔥";
+    }
+
+    private void ShowError(string message)
+    {
+        LoadingIndicator.Visibility = Visibility.Collapsed;
+        WebViewControl.Visibility = Visibility.Collapsed;
+        ErrorIndicator.Visibility = Visibility.Visible;
+        ErrorMessageText.Text = message;
+        StatusText.Text = "Error loading AI engine";
+    }
+
+    private void LaunchButton_Click(object sender, RoutedEventArgs e)
+    {
+        try
+        {
+            Process.Start(new ProcessStartInfo
+            {
+                FileName = _selectedEngine.Url,
+                UseShellExecute = true
+            });
+        }
+        catch (Exception ex)
+        {
+            MessageBox.Show($"Error opening browser: {ex.Message}", "Error",
+                          MessageBoxButton.OK, MessageBoxImage.Error);
+        }
+    }
+
+    private void SearchBox_GotFocus(object sender, RoutedEventArgs e)
+    {
+        if (SearchBox.Text == "Search engines...")
+        {
+            SearchBox.Text = "";
+            SearchBox.Foreground = new SolidColorBrush((Color)ColorConverter.ConvertFromString("#f8fafc"));
+        }
+    }
+
+    private void SearchBox_LostFocus(object sender, RoutedEventArgs e)
+    {
+        if (string.IsNullOrWhiteSpace(SearchBox.Text))
+        {
+            SearchBox.Text = "Search engines...";
+            SearchBox.Foreground = new SolidColorBrush(Colors.Gray);
+        }
+    }
+
+    private void SearchBox_TextChanged(object sender, TextChangedEventArgs e)
+    {
+        if (SearchBox.Text == "Search engines..." || SearchBox.Foreground.ToString() == Colors.Gray.ToString())
+            return;
+
+        var searchText = SearchBox.Text.ToLower();
+        var filteredEngines = _allEngines.Where(engine =>
+            engine.Name.ToLower().Contains(searchText) ||
+            engine.Description.ToLower().Contains(searchText)).ToList();
+
+        EnginesList.Children.Clear();
+        foreach (var engine in filteredEngines)
+        {
+            var engineButton = CreateEngineButton(engine);
+            EnginesList.Children.Add(engineButton);
+        }
+    }
+
+    // Sidebar Toggle Methods
+    private void HamburgerButton_Click(object sender, RoutedEventArgs e)
+    {
+        ToggleSidebar();
+    }
+
+    private void ToggleSidebar()
+    {
+        _isSidebarVisible = !_isSidebarVisible;
+
+        var storyboard = new Storyboard();
+        var animation = new DoubleAnimation
+        {
+            Duration = TimeSpan.FromMilliseconds(300),
+            EasingFunction = new CubicEase { EasingMode = EasingMode.EaseInOut },
+            From = SidebarTransform.X
+        };
+
+        if (_isSidebarVisible)
+        {
+            // Show sidebar
+            animation.To = 0;
+            SidebarColumn.Width = new GridLength(340);
+            SidebarGrid.Visibility = Visibility.Visible;
+            MinimizeIndicator.Visibility = Visibility.Collapsed;
+        }
+        else
+        {
+            // Hide sidebar
+            animation.To = -340;
+            // Don't set width to 0, just hide visually
+            animation.Completed += (s, e) =>
+            {
+                if (!_isSidebarVisible)
+                {
+                    SidebarColumn.Width = new GridLength(0);
+                    MinimizeIndicator.Visibility = Visibility.Visible;
+                }
+            };
+        }
+
+        Storyboard.SetTarget(animation, SidebarTransform);
+        Storyboard.SetTargetProperty(animation, new PropertyPath("X"));
+        storyboard.Children.Add(animation);
+        storyboard.Begin();
+    }
+
+    // WebView Event Handlers
+    private void WebView_NavigationStarting(object sender, CoreWebView2NavigationStartingEventArgs e)
+    {
+        ShowLoading();
+    }
+
+    private void WebView_NavigationCompleted(object sender, CoreWebView2NavigationCompletedEventArgs e)
+    {
+        if (e.IsSuccess)
+        {
+            ShowWebView();
+        }
+        else
+        {
+            ShowError("Navigation failed");
+        }
+    }
+
+    private void WebView_CoreWebView2InitializationCompleted(object sender, CoreWebView2InitializationCompletedEventArgs e)
+    {
+        if (e.IsSuccess)
+        {
+            _isWebViewInitialized = true;
+            LoadEngineInWebView();
+        }
+        else
+        {
+            ShowError($"WebView initialization failed: {e.InitializationException?.Message}");
+        }
+    }
+
+    // Additional Button Handlers
+    private void RetryButton_Click(object sender, RoutedEventArgs e)
+    {
+        if (_selectedEngine != null)
+        {
+            LoadEngineInWebView();
+        }
+    }
+
+    private void MinimizeIndicator_Click(object sender, RoutedEventArgs e)
+    {
+        // Show sidebar when minimize indicator is clicked
+        if (!_isSidebarVisible)
+        {
+            ToggleSidebar();
+        }
+    }
+
+    private void ModernCategoryFilter_SelectionChanged(object sender, SelectionChangedEventArgs e)
+    {
+        if (ModernCategoryFilter.SelectedItem is ComboBoxItem selectedItem && selectedItem.Tag != null)
+        {
+            var categoryKey = selectedItem.Tag.ToString() ?? "All";
+            _currentCategoryFilter = categoryKey;
+
+            // Update display
+            var count = categoryKey == "All"
+                ? _allEngines.Count
+                : _allEngines.Count(eng => eng.Category.ToString() == categoryKey);
+
+            var displayName = categoryKey == "All"
+                ? "All Categories"
+                : CategoryHelper.GetCategoryDisplayName(Enum.Parse<EngineCategory>(categoryKey));
+
+            UpdateCategoryDisplay(categoryKey, displayName, count);
+
+            // Refresh engines list
+            PopulateEnginesList();
+
+            // Add smooth animation
+            var storyboard = new Storyboard();
+            var fadeOut = new DoubleAnimation(1.0, 0.7, TimeSpan.FromMilliseconds(150));
+            var fadeIn = new DoubleAnimation(0.7, 1.0, TimeSpan.FromMilliseconds(150));
+            fadeIn.BeginTime = TimeSpan.FromMilliseconds(150);
+
+            Storyboard.SetTarget(fadeOut, EnginesList);
+            Storyboard.SetTargetProperty(fadeOut, new PropertyPath(UIElement.OpacityProperty));
+            Storyboard.SetTarget(fadeIn, EnginesList);
+            Storyboard.SetTargetProperty(fadeIn, new PropertyPath(UIElement.OpacityProperty));
+
+            storyboard.Children.Add(fadeOut);
+            storyboard.Children.Add(fadeIn);
+            storyboard.Begin();
+        }
+    }
+
+    // Event handlers removed - no longer needed since main icon is removed
+
+    private void ExitButton_Click(object sender, RoutedEventArgs e)
+    {
+        // Show confirmation dialog
+        var result = MessageBox.Show("Are you sure you want to exit Smart Browser AI?",
+                                   "Exit Application",
+                                   MessageBoxButton.YesNo,
+                                   MessageBoxImage.Question);
+
+        if (result == MessageBoxResult.Yes)
+        {
+            Application.Current.Shutdown();
+        }
+    }
+
+    public void RefreshWebView()
+    {
+        if (_isWebViewInitialized && _selectedEngine != null)
+        {
+            try
+            {
+                WebViewControl.CoreWebView2.Reload();
+            }
+            catch (Exception ex)
+            {
+                // Fallback to navigate if reload fails
+                LoadEngineInWebView();
+            }
+        }
+    }
+
+    private void RefreshFAB_Click(object sender, MouseButtonEventArgs e)
+    {
+        RefreshWebView();
+    }
+
+    private void FooterRefresh_Click(object sender, RoutedEventArgs e)
+    {
+        RefreshWebView();
+    }
+
+    private void MainWindow_Closing(object? sender, CancelEventArgs e)
+    {
+        // Prevent the window from actually closing, hide it instead
+        // Only allow closing if the application is shutting down
+        if (!App.IsShuttingDown)
+        {
+            e.Cancel = true;
+            this.Hide();
+            System.Diagnostics.Debug.WriteLine("MainWindow: Closing cancelled, window hidden instead");
+        }
+        else
+        {
+            System.Diagnostics.Debug.WriteLine("MainWindow: Application is shutting down, allowing close");
+        }
+    }
+}

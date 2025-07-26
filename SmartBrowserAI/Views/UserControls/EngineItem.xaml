@@ -1,0 +1,84 @@
+<UserControl x:Class="SmartBrowserAI.Views.UserControls.EngineItem"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:converters="clr-namespace:SmartBrowserAI.Converters">
+
+    <UserControl.Resources>
+        <converters:BoolToVisibilityConverter x:Key="BoolToVisConverter"/>
+    </UserControl.Resources>
+
+    <Border x:Name="ItemBorder"
+           Background="{StaticResource BgTertiaryBrush}"
+           CornerRadius="{StaticResource CornerRadiusLarge}"
+           Padding="{StaticResource SpacingMedium}"
+           Cursor="Hand"
+           Margin="0,0,0,8">
+
+        <Border.Style>
+            <Style TargetType="Border">
+                <Style.Triggers>
+                    <DataTrigger Binding="{Binding IsSelected}" Value="True">
+                        <Setter Property="Background" Value="{StaticResource PrimaryGradientBrush}"/>
+                        <Setter Property="Effect">
+                            <Setter.Value>
+                                <DropShadowEffect Color="{StaticResource PrimaryColor}" BlurRadius="20" ShadowDepth="0" Opacity="0.3"/>
+                            </Setter.Value>
+                        </Setter>
+                    </DataTrigger>
+                    <Trigger Property="IsMouseOver" Value="True">
+                        <Setter Property="Background" Value="{StaticResource BgHoverBrush}"/>
+                    </Trigger>
+                </Style.Triggers>
+            </Style>
+        </Border.Style>
+
+        <Border.InputBindings>
+            <MouseBinding MouseAction="LeftClick"
+                         Command="{Binding DataContext.SelectEngineCommand, RelativeSource={RelativeSource AncestorType=UserControl, AncestorLevel=2}}"
+                         CommandParameter="{Binding}"/>
+        </Border.InputBindings>
+
+        <Grid>
+            <Grid.ColumnDefinitions>
+                <ColumnDefinition Width="Auto"/>
+                <ColumnDefinition Width="*"/>
+                <ColumnDefinition Width="Auto"/>
+            </Grid.ColumnDefinitions>
+
+            <!-- Icon -->
+            <Border Grid.Column="0"
+                   Background="{StaticResource BgHoverBrush}"
+                   CornerRadius="{StaticResource CornerRadiusMedium}"
+                   Width="40" Height="40"
+                   Margin="0,0,12,0">
+
+                <TextBlock Text="🤖"
+                          FontSize="20"
+                          HorizontalAlignment="Center"
+                          VerticalAlignment="Center"/>
+            </Border>
+
+            <!-- Content -->
+            <StackPanel Grid.Column="1" VerticalAlignment="Center">
+                <TextBlock Text="{Binding Name}"
+                          FontSize="{StaticResource BodyMedium}"
+                          FontWeight="Medium"
+                          Foreground="{StaticResource TextPrimaryBrush}"
+                          Margin="0,0,0,2"/>
+
+                <TextBlock Text="{Binding Description}"
+                          FontSize="{StaticResource BodySmall}"
+                          Foreground="{StaticResource TextMutedBrush}"
+                          TextTrimming="CharacterEllipsis"/>
+            </StackPanel>
+
+            <!-- Status Indicator -->
+            <Ellipse Grid.Column="2"
+                    Width="8" Height="8"
+                    Fill="{StaticResource SuccessBrush}"
+                    VerticalAlignment="Center"
+                    Visibility="{Binding IsSelected, Converter={StaticResource BoolToVisConverter}}"
+                    Style="{StaticResource PulsingIndicatorStyle}"/>
+        </Grid>
+    </Border>
+</UserControl>

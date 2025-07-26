@@ -1,0 +1,67 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<svg width="256" height="256" viewBox="0 0 256 256" xmlns="http://www.w3.org/2000/svg">
+  <defs>
+    <!-- Main Gradient -->
+    <linearGradient id="mainGradient" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" style="stop-color:#06B6D4;stop-opacity:1" />
+      <stop offset="30%" style="stop-color:#3B82F6;stop-opacity:1" />
+      <stop offset="70%" style="stop-color:#8B5CF6;stop-opacity:1" />
+      <stop offset="100%" style="stop-color:#A855F7;stop-opacity:1" />
+    </linearGradient>
+    
+    <!-- Inner Gradient -->
+    <radialGradient id="innerGradient" cx="50%" cy="40%" r="60%">
+      <stop offset="0%" style="stop-color:#FFFFFF;stop-opacity:0.9" />
+      <stop offset="50%" style="stop-color:#F1F5F9;stop-opacity:0.7" />
+      <stop offset="100%" style="stop-color:#E2E8F0;stop-opacity:0.5" />
+    </radialGradient>
+    
+    <!-- Shadow -->
+    <filter id="shadow" x="-50%" y="-50%" width="200%" height="200%">
+      <feDropShadow dx="0" dy="8" stdDeviation="12" flood-color="#000000" flood-opacity="0.3"/>
+    </filter>
+  </defs>
+  
+  <!-- Main Circle -->
+  <circle cx="128" cy="128" r="120" fill="url(#mainGradient)" filter="url(#shadow)"/>
+  
+  <!-- Inner Highlight -->
+  <circle cx="128" cy="128" r="100" fill="url(#innerGradient)"/>
+  
+  <!-- AI Symbol -->
+  <g transform="translate(128, 128)">
+    <!-- Central Brain -->
+    <circle cx="0" cy="0" r="30" fill="none" stroke="#FFFFFF" stroke-width="3" opacity="0.9"/>
+    
+    <!-- Neural Connections -->
+    <g stroke="#FFFFFF" stroke-width="2" fill="none" opacity="0.7">
+      <path d="M -21,-21 Q -35,-35 -50,-25"/>
+      <path d="M 21,-21 Q 35,-35 50,-25"/>
+      <path d="M -21,21 Q -35,35 -50,25"/>
+      <path d="M 21,21 Q 35,35 50,25"/>
+      <path d="M 0,-30 Q 0,-45 -15,-50"/>
+      <path d="M 0,-30 Q 0,-45 15,-50"/>
+      <path d="M 0,30 Q 0,45 -15,50"/>
+      <path d="M 0,30 Q 0,45 15,50"/>
+    </g>
+    
+    <!-- Neural Nodes -->
+    <g fill="#FFFFFF">
+      <circle cx="-45" cy="-20" r="5" opacity="0.8"/>
+      <circle cx="45" cy="-20" r="5" opacity="0.8"/>
+      <circle cx="-45" cy="20" r="5" opacity="0.8"/>
+      <circle cx="45" cy="20" r="5" opacity="0.8"/>
+      <circle cx="-10" cy="-45" r="4" opacity="0.8"/>
+      <circle cx="10" cy="-45" r="4" opacity="0.8"/>
+      <circle cx="-10" cy="45" r="4" opacity="0.8"/>
+      <circle cx="10" cy="45" r="4" opacity="0.8"/>
+    </g>
+    
+    <!-- Browser Symbol -->
+    <rect x="-20" y="-8" width="40" height="16" rx="2" fill="none" stroke="#FFFFFF" stroke-width="2" opacity="0.9"/>
+    <line x1="-20" y1="-2" x2="20" y2="-2" stroke="#FFFFFF" stroke-width="1" opacity="0.7"/>
+    <circle cx="-15" cy="-5" r="1.5" fill="#FFFFFF" opacity="0.7"/>
+    <circle cx="-10" cy="-5" r="1.5" fill="#FFFFFF" opacity="0.7"/>
+    <circle cx="-5" cy="-5" r="1.5" fill="#FFFFFF" opacity="0.7"/>
+  </g>
+</svg>

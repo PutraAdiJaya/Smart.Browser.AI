@@ -1,0 +1,148 @@
+<ResourceDictionary xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+                    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
+    
+    <!-- App Icon as DrawingImage -->
+    <DrawingImage x:Key="AppIcon">
+        <DrawingImage.Drawing>
+            <DrawingGroup>
+                <!-- Background Circle -->
+                <GeometryDrawing>
+                    <GeometryDrawing.Geometry>
+                        <EllipseGeometry Center="128,128" RadiusX="120" RadiusY="120"/>
+                    </GeometryDrawing.Geometry>
+                    <GeometryDrawing.Brush>
+                        <LinearGradientBrush StartPoint="0,0" EndPoint="1,1">
+                            <GradientStop Color="#06B6D4" Offset="0"/>
+                            <GradientStop Color="#3B82F6" Offset="0.3"/>
+                            <GradientStop Color="#8B5CF6" Offset="0.7"/>
+                            <GradientStop Color="#A855F7" Offset="1"/>
+                        </LinearGradientBrush>
+                    </GeometryDrawing.Brush>
+                </GeometryDrawing>
+                
+                <!-- Inner Highlight -->
+                <GeometryDrawing>
+                    <GeometryDrawing.Geometry>
+                        <EllipseGeometry Center="128,128" RadiusX="100" RadiusY="100"/>
+                    </GeometryDrawing.Geometry>
+                    <GeometryDrawing.Brush>
+                        <RadialGradientBrush Center="0.5,0.4" RadiusX="0.6" RadiusY="0.6">
+                            <GradientStop Color="#E6FFFFFF" Offset="0"/>
+                            <GradientStop Color="#B3F1F5F9" Offset="0.5"/>
+                            <GradientStop Color="#80E2E8F0" Offset="1"/>
+                        </RadialGradientBrush>
+                    </GeometryDrawing.Brush>
+                </GeometryDrawing>
+                
+                <!-- AI Brain Circle -->
+                <GeometryDrawing>
+                    <GeometryDrawing.Geometry>
+                        <EllipseGeometry Center="128,128" RadiusX="30" RadiusY="30"/>
+                    </GeometryDrawing.Geometry>
+                    <GeometryDrawing.Pen>
+                        <Pen Brush="White" Thickness="3"/>
+                    </GeometryDrawing.Pen>
+                </GeometryDrawing>
+                
+                <!-- Neural Nodes -->
+                <GeometryDrawing>
+                    <GeometryDrawing.Geometry>
+                        <GeometryGroup>
+                            <EllipseGeometry Center="83,108" RadiusX="5" RadiusY="5"/>
+                            <EllipseGeometry Center="173,108" RadiusX="5" RadiusY="5"/>
+                            <EllipseGeometry Center="83,148" RadiusX="5" RadiusY="5"/>
+                            <EllipseGeometry Center="173,148" RadiusX="5" RadiusY="5"/>
+                            <EllipseGeometry Center="118,83" RadiusX="4" RadiusY="4"/>
+                            <EllipseGeometry Center="138,83" RadiusX="4" RadiusY="4"/>
+                            <EllipseGeometry Center="118,173" RadiusX="4" RadiusY="4"/>
+                            <EllipseGeometry Center="138,173" RadiusX="4" RadiusY="4"/>
+                        </GeometryGroup>
+                    </GeometryDrawing.Geometry>
+                    <GeometryDrawing.Brush>
+                        <SolidColorBrush Color="#CCFFFFFF"/>
+                    </GeometryDrawing.Brush>
+                </GeometryDrawing>
+                
+                <!-- Browser Window -->
+                <GeometryDrawing>
+                    <GeometryDrawing.Geometry>
+                        <RectangleGeometry Rect="108,120,40,16" RadiusX="2" RadiusY="2"/>
+                    </GeometryDrawing.Geometry>
+                    <GeometryDrawing.Pen>
+                        <Pen Brush="White" Thickness="2"/>
+                    </GeometryDrawing.Pen>
+                </GeometryDrawing>
+                
+                <!-- Browser Address Bar -->
+                <GeometryDrawing>
+                    <GeometryDrawing.Geometry>
+                        <LineGeometry StartPoint="108,126" EndPoint="148,126"/>
+                    </GeometryDrawing.Geometry>
+                    <GeometryDrawing.Pen>
+                        <Pen Brush="#B3FFFFFF" Thickness="1"/>
+                    </GeometryDrawing.Pen>
+                </GeometryDrawing>
+                
+                <!-- Browser Buttons -->
+                <GeometryDrawing>
+                    <GeometryDrawing.Geometry>
+                        <GeometryGroup>
+                            <EllipseGeometry Center="113,123" RadiusX="1.5" RadiusY="1.5"/>
+                            <EllipseGeometry Center="118,123" RadiusX="1.5" RadiusY="1.5"/>
+                            <EllipseGeometry Center="123,123" RadiusX="1.5" RadiusY="1.5"/>
+                        </GeometryGroup>
+                    </GeometryDrawing.Geometry>
+                    <GeometryDrawing.Brush>
+                        <SolidColorBrush Color="#B3FFFFFF"/>
+                    </GeometryDrawing.Brush>
+                </GeometryDrawing>
+            </DrawingGroup>
+        </DrawingImage.Drawing>
+    </DrawingImage>
+    
+    <!-- Smaller version for taskbar -->
+    <DrawingImage x:Key="AppIconSmall">
+        <DrawingImage.Drawing>
+            <DrawingGroup>
+                <!-- Background Circle -->
+                <GeometryDrawing>
+                    <GeometryDrawing.Geometry>
+                        <EllipseGeometry Center="16,16" RadiusX="15" RadiusY="15"/>
+                    </GeometryDrawing.Geometry>
+                    <GeometryDrawing.Brush>
+                        <LinearGradientBrush StartPoint="0,0" EndPoint="1,1">
+                            <GradientStop Color="#06B6D4" Offset="0"/>
+                            <GradientStop Color="#8B5CF6" Offset="1"/>
+                        </LinearGradientBrush>
+                    </GeometryDrawing.Brush>
+                </GeometryDrawing>
+                
+                <!-- AI Symbol -->
+                <GeometryDrawing>
+                    <GeometryDrawing.Geometry>
+                        <EllipseGeometry Center="16,16" RadiusX="8" RadiusY="8"/>
+                    </GeometryDrawing.Geometry>
+                    <GeometryDrawing.Pen>
+                        <Pen Brush="White" Thickness="1.5"/>
+                    </GeometryDrawing.Pen>
+                </GeometryDrawing>
+                
+                <!-- Neural Nodes -->
+                <GeometryDrawing>
+                    <GeometryDrawing.Geometry>
+                        <GeometryGroup>
+                            <EllipseGeometry Center="10,10" RadiusX="1.5" RadiusY="1.5"/>
+                            <EllipseGeometry Center="22,10" RadiusX="1.5" RadiusY="1.5"/>
+                            <EllipseGeometry Center="10,22" RadiusX="1.5" RadiusY="1.5"/>
+                            <EllipseGeometry Center="22,22" RadiusX="1.5" RadiusY="1.5"/>
+                        </GeometryGroup>
+                    </GeometryDrawing.Geometry>
+                    <GeometryDrawing.Brush>
+                        <SolidColorBrush Color="#CCFFFFFF"/>
+                    </GeometryDrawing.Brush>
+                </GeometryDrawing>
+            </DrawingGroup>
+        </DrawingImage.Drawing>
+    </DrawingImage>
+    
+</ResourceDictionary>

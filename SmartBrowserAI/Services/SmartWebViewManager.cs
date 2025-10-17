@@ -121,9 +121,12 @@ namespace SmartBrowserAI.Services
                 var targetSession = GetSessionState(engine.Id);
                 if (targetSession != null)
                 {
-                    // Restore from cache
+                    // Always restore from cache to preserve auto restore mechanism
                     await RestoreSessionFromStateAsync(targetSession);
                     _loggingService.LogInfo($"Restored cached session for {engine.Name}");
+
+                    // Post-restore URL correction - check and correct URL after restore
+                    await PerformPostRestoreUrlCorrectionAsync(targetSession, engine);
                 }
                 else
                 {
@@ -301,6 +304,47 @@ namespace SmartBrowserAI.Services
         {
             _sessions.TryGetValue(engineId, out var session);
             return session;
+        }
+
+        public void ClearSessionState(string engineId)
+        {
+            if (_sessions.TryRemove(engineId, out var session))
+            {
+                _loggingService.LogInfo($"Cleared session state for engine: {engineId}");
+            }
+        }
+
+        public void ClearAllSessions()
+        {
+            var count = _sessions.Count;
+            _sessions.Clear();
+            _loggingService.LogInfo($"Cleared all {count} session states");
+        }
+
+        public void ClearSessionsWithInvalidUrls(List<AIEngine> engines)
+        {
+            var clearedCount = 0;
+            foreach (var engine in engines)
+            {
+                if (_sessions.TryGetValue(engine.Id, out var session))
+                {
+                    var sessionBaseUrl = GetBaseUrl(session.CurrentUrl);
+                    var engineBaseUrl = GetBaseUrl(engine.Url);
+
+                    if (!string.IsNullOrEmpty(sessionBaseUrl) && !string.IsNullOrEmpty(engineBaseUrl) &&
+                        !string.Equals(sessionBaseUrl, engineBaseUrl, StringComparison.OrdinalIgnoreCase))
+                    {
+                        _sessions.TryRemove(engine.Id, out _);
+                        clearedCount++;
+                        _loggingService.LogInfo($"Cleared invalid session for {engine.Name}. Had: {session.CurrentUrl}, Expected: {engine.Url}");
+                    }
+                }
+            }
+
+            if (clearedCount > 0)
+            {
+                _loggingService.LogInfo($"Cleared {clearedCount} sessions with invalid URLs");
+            }
         }
 
         public IReadOnlyDictionary<string, WebViewSessionState> GetAllSessions()
@@ -489,6 +533,8 @@ namespace SmartBrowserAI.Services
 
             if (_webView?.CoreWebView2 != null)
             {
+                // Log navigation for debugging
+                _loggingService.LogInfo($"Creating new session for {engine.Name} - navigating to: {engine.Url}");
                 _webView.CoreWebView2.Navigate(engine.Url);
             }
 
@@ -502,7 +548,61 @@ namespace SmartBrowserAI.Services
 
             if (_webView?.CoreWebView2 != null && !string.IsNullOrEmpty(session.CurrentUrl))
             {
+                // Restore session with original URL to preserve auto restore mechanism
+                _loggingService.LogInfo($"Restoring session for {session.EngineId} - navigating to: {session.CurrentUrl}");
                 _webView.CoreWebView2.Navigate(session.CurrentUrl);
+            }
+        }
+
+        private async Task PerformPostRestoreUrlCorrectionAsync(WebViewSessionState session, AIEngine engine)
+        {
+            if (_webView?.CoreWebView2 == null || string.IsNullOrEmpty(engine.Url)) return;
+
+            try
+            {
+                // Check if session URL matches engine URL
+                var sessionBaseUrl = GetBaseUrl(session.CurrentUrl);
+                var engineBaseUrl = GetBaseUrl(engine.Url);
+
+                if (!string.IsNullOrEmpty(sessionBaseUrl) && !string.IsNullOrEmpty(engineBaseUrl) &&
+                    !string.Equals(sessionBaseUrl, engineBaseUrl, StringComparison.OrdinalIgnoreCase))
+                {
+                    _loggingService.LogInfo($"Post-restore URL correction needed for {engine.Name}. Session: {session.CurrentUrl}, Engine: {engine.Url}");
+
+                    // Wait a bit for the restore navigation to start
+                    await Task.Delay(100);
+
+                    // Navigate to correct URL while preserving session state
+                    _webView.CoreWebView2.Navigate(engine.Url);
+
+                    // Update session URL for future use
+                    session.CurrentUrl = engine.Url;
+
+                    _loggingService.LogInfo($"URL corrected for {engine.Name} - now navigating to: {engine.Url}");
+                }
+                else
+                {
+                    _loggingService.LogInfo($"No URL correction needed for {engine.Name} - URLs match");
+                }
+            }
+            catch (Exception ex)
+            {
+                _loggingService.LogError($"Failed to perform post-restore URL correction for {engine.Name}", ex);
+            }
+        }
+
+        private string GetBaseUrl(string? url)
+        {
+            if (string.IsNullOrEmpty(url)) return string.Empty;
+
+            try
+            {
+                var uri = new Uri(url);
+                return $"{uri.Scheme}://{uri.Host}";
+            }
+            catch
+            {
+                return url;
             }
         }
 
@@ -570,6 +670,9 @@ namespace SmartBrowserAI.Services
             _webView.CoreWebView2.NavigationStarting += OnNavigationStarting;
             _webView.CoreWebView2.NavigationCompleted += OnNavigationCompleted;
             _webView.CoreWebView2.DocumentTitleChanged += OnDocumentTitleChanged;
+
+            // Add URL monitoring for post-navigation correction
+            _webView.CoreWebView2.NavigationCompleted += OnNavigationCompletedUrlMonitor;
         }
 
         private void OnNavigationStarting(object? sender, CoreWebView2NavigationStartingEventArgs e)
@@ -626,6 +729,42 @@ namespace SmartBrowserAI.Services
             {
                 _currentSession.PageTitle = _webView.CoreWebView2.DocumentTitle;
                 _currentSession.Touch();
+            }
+        }
+
+        private async void OnNavigationCompletedUrlMonitor(object? sender, CoreWebView2NavigationCompletedEventArgs e)
+        {
+            if (!e.IsSuccess || _currentSession == null || _currentEngine == null) return;
+
+            try
+            {
+                var currentUrl = _webView?.CoreWebView2?.Source;
+                if (string.IsNullOrEmpty(currentUrl)) return;
+
+                // Check if navigated URL matches expected engine URL
+                var currentBaseUrl = GetBaseUrl(currentUrl);
+                var expectedBaseUrl = GetBaseUrl(_currentEngine.Url);
+
+                if (!string.IsNullOrEmpty(expectedBaseUrl) &&
+                    !string.Equals(currentBaseUrl, expectedBaseUrl, StringComparison.OrdinalIgnoreCase))
+                {
+                    _loggingService.LogInfo($"URL mismatch detected after navigation. Current: {currentUrl}, Expected: {_currentEngine.Url}. Performing correction...");
+
+                    // Small delay to avoid navigation conflicts
+                    await Task.Delay(500);
+
+                    // Navigate to correct URL
+                    _webView.CoreWebView2.Navigate(_currentEngine.Url);
+
+                    // Update session URL
+                    _currentSession.CurrentUrl = _currentEngine.Url;
+
+                    _loggingService.LogInfo($"URL corrected to: {_currentEngine.Url}");
+                }
+            }
+            catch (Exception ex)
+            {
+                _loggingService.LogError("Failed to monitor and correct URL after navigation", ex);
             }
         }
 

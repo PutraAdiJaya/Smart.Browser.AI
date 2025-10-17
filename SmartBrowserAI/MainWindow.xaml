@@ -328,7 +328,7 @@
                     <!-- Status Text (Center) -->
                     <TextBlock Grid.Column="1"
                               x:Name="StatusText"
-                              Text="🔥 Joss Mase 🧠 @[Engine AI] ✨ @[Claude] with ❤️ 🔥"
+                              Text="🔥 𝓂𝒶𝓈 𝓅𝓊𝓉𝓇𝒶 🧠 @[Engine AI] ✨ @[Claude] with ❤️ 🔥"
                               Foreground="{StaticResource PrimaryBrush}"
                               FontSize="10"
                               VerticalAlignment="Center"
@@ -435,6 +435,22 @@
                                                 <StackPanel>
                                                     <TextBlock Text="Force Refresh" FontWeight="SemiBold" FontSize="11"/>
                                                     <TextBlock Text="Forces a complete reload ignoring cache" FontSize="9" Foreground="{StaticResource TextMutedBrush}"/>
+                                                </StackPanel>
+                                            </StackPanel>
+                                        </Button>
+
+                                        <Button x:Name="ClearSessions"
+                                               Background="Transparent"
+                                               BorderThickness="0"
+                                               Padding="12,8"
+                                               Cursor="Hand"
+                                               Click="ClearSessions_Click"
+                                               HorizontalContentAlignment="Left">
+                                            <StackPanel Orientation="Horizontal">
+                                                <TextBlock Text="🧹" FontSize="14" Margin="0,0,8,0"/>
+                                                <StackPanel>
+                                                    <TextBlock Text="Clear Sessions" FontWeight="SemiBold" FontSize="11"/>
+                                                    <TextBlock Text="Fixes URL loading issues by clearing all cached sessions" FontSize="9" Foreground="{StaticResource TextMutedBrush}"/>
                                                 </StackPanel>
                                             </StackPanel>
                                         </Button>

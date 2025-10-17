@@ -216,4 +216,4 @@ var storageStats = await persistenceService.GetStorageStatisticsAsync();
 
 ---
 
-**🔥 Joss Mase 🧠 @[Engine AI] ✨ @[Claude] with ❤️ 🔥**
+**Made with ❤️ for Smart Browser AI**

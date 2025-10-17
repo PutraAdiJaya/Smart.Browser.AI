@@ -84,6 +84,21 @@ namespace SmartBrowserAI.Services
         WebViewSessionState? GetSessionState(string engineId);
 
         /// <summary>
+        /// Clear session state for specific engine (immediate)
+        /// </summary>
+        void ClearSessionState(string engineId);
+
+        /// <summary>
+        /// Clear all session states (immediate)
+        /// </summary>
+        void ClearAllSessions();
+
+        /// <summary>
+        /// Clear sessions that have invalid URLs compared to current engine URLs
+        /// </summary>
+        void ClearSessionsWithInvalidUrls(List<AIEngine> engines);
+
+        /// <summary>
         /// Get all cached session states
         /// </summary>
         IReadOnlyDictionary<string, WebViewSessionState> GetAllSessions();

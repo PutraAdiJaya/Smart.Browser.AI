@@ -36,6 +36,7 @@ public partial class MainWindow : Window
     private ISmartWebViewManager? _sessionManager;
     private ILoggingService? _loggingService;
     private ISessionPersistenceService? _persistenceService;
+    private ISettingsService? _settingsService;
     private Controls.VisualFeedbackManager? _visualFeedbackManager;
 
     public MainWindow()
@@ -54,9 +55,8 @@ public partial class MainWindow : Window
             // Set default search box text
             SearchBox.Foreground = new SolidColorBrush(Colors.Gray);
 
-            // Set default engine (ChatGPT is first in the list)
-            _selectedEngine = _allEngines?.FirstOrDefault() ?? new AIEngine { Name = "ChatGPT", IconPath = "💬", Url = "https://chat.openai.com" };
-            UpdateCurrentEngineDisplay();
+            // Restore last selected engine from settings
+            RestoreLastSelectedEngine();
 
             // Initialize sidebar state
             MinimizeIndicator.Visibility = _isSidebarVisible ? Visibility.Collapsed : Visibility.Visible;
@@ -84,6 +84,9 @@ public partial class MainWindow : Window
     {
         // Initialize logging service
         _loggingService = new LoggingService();
+
+        // Initialize settings service
+        _settingsService = new SettingsService(_loggingService);
 
         // Initialize persistence service
         _persistenceService = new SessionPersistenceService(_loggingService);
@@ -124,43 +127,61 @@ public partial class MainWindow : Window
     {
         _allEngines = new List<AIEngine>
         {
-            // ✅ AI CHAT PLATFORMS - Interactive AI Conversations (12 websites)
-            new AIEngine { Id = "chatgpt", Name = "ChatGPT", Description = "OpenAI's flagship conversational AI with GPT-4o", Url = "https://chat.openai.com", IconPath = "💬", Category = EngineCategory.ConversationalAI },
+            // ✅ AI CHAT PLATFORMS - Interactive AI Conversations (14 websites)
+            new AIEngine { Id = "chatgpt", Name = "ChatGPT", Description = "OpenAI's flagship conversational AI with GPT-4o", Url = "https://chatgpt.com", IconPath = "💬", Category = EngineCategory.ConversationalAI },
             new AIEngine { Id = "claude", Name = "Claude", Description = "Anthropic's polite and contextual AI assistant", Url = "https://claude.ai", IconPath = "🧠", Category = EngineCategory.ConversationalAI },
             new AIEngine { Id = "gemini", Name = "Google Gemini", Description = "Google's advanced multimodal AI model", Url = "https://gemini.google.com", IconPath = "✨", Category = EngineCategory.ConversationalAI },
             new AIEngine { Id = "copilot", Name = "Microsoft Copilot", Description = "Microsoft's AI assistant integrated with Office 365", Url = "https://copilot.microsoft.com", IconPath = "🤖", Category = EngineCategory.ConversationalAI },
-            new AIEngine { Id = "perplexity", Name = "Perplexity", Description = "AI search engine with sourced answers", Url = "https://perplexity.ai", IconPath = "🔍", Category = EngineCategory.ConversationalAI },
+            new AIEngine { Id = "perplexity", Name = "Perplexity", Description = "AI search engine with sourced answers", Url = "https://www.perplexity.ai", IconPath = "🔍", Category = EngineCategory.ConversationalAI },
             new AIEngine { Id = "deepseek", Name = "DeepSeek", Description = "Research-focused AI for deep topic exploration", Url = "https://chat.deepseek.com", IconPath = "🔬", Category = EngineCategory.ConversationalAI },
-            new AIEngine { Id = "grok", Name = "Grok", Description = "xAI's conversational AI with real-time data", Url = "https://grok.com", IconPath = "⚡", Category = EngineCategory.ConversationalAI },
+            new AIEngine { Id = "grok", Name = "Grok", Description = "xAI's conversational AI with real-time data", Url = "https://x.ai/grok", IconPath = "⚡", Category = EngineCategory.ConversationalAI },
             new AIEngine { Id = "pi", Name = "Pi (Personal Intelligence)", Description = "Inflection AI's personal assistant", Url = "https://pi.ai", IconPath = "🤖", Category = EngineCategory.ConversationalAI },
             new AIEngine { Id = "poe", Name = "Poe", Description = "Multi-model AI platform by Quora", Url = "https://poe.com", IconPath = "🤖", Category = EngineCategory.ConversationalAI },
             new AIEngine { Id = "character", Name = "Character.AI", Description = "AI character conversations and roleplay", Url = "https://character.ai", IconPath = "🎭", Category = EngineCategory.ConversationalAI },
             new AIEngine { Id = "you", Name = "You.com", Description = "AI search and chat platform", Url = "https://you.com", IconPath = "🔍", Category = EngineCategory.ConversationalAI },
             new AIEngine { Id = "lechat-mistral", Name = "Le Chat (Mistral AI)", Description = "Privacy-focused AI chatbot with minimal data collection", Url = "https://chat.mistral.ai", IconPath = "🔒", Category = EngineCategory.ConversationalAI },
+            new AIEngine { Id = "quen-ai", Name = "Quen", Description = "Advanced AI assistant with multimodal capabilities", Url = "https://tongyi.aliyun.com", IconPath = "🧠", Category = EngineCategory.ConversationalAI },
+            new AIEngine { Id = "chat-z-ai", Name = "Chat Z.AI", Description = "Interactive AI chat platform with advanced reasoning", Url = "https://www.z.ai", IconPath = "💬", Category = EngineCategory.ConversationalAI },
 
             // ✅ SEARCH ENGINES - Interactive Search Functionality (6 websites)
-            new AIEngine { Id = "google", Name = "Google", Description = "World's most popular search engine", Url = "https://google.com", IconPath = "🔍", Category = EngineCategory.PrivacySearch },
+            new AIEngine { Id = "google", Name = "Google", Description = "World's most popular search engine", Url = "https://www.google.com", IconPath = "🔍", Category = EngineCategory.PrivacySearch },
             new AIEngine { Id = "startpage", Name = "Startpage", Description = "Anonymous Google Results", Url = "https://www.startpage.com", IconPath = "🔒", Category = EngineCategory.PrivacySearch },
             new AIEngine { Id = "brave", Name = "Brave Search", Description = "Private/Anonymous Search Engine", Url = "https://search.brave.com", IconPath = "🦁", Category = EngineCategory.PrivacySearch },
-            new AIEngine { Id = "qwant", Name = "Qwant", Description = "European Privacy-focused Search", Url = "https://qwant.com", IconPath = "🇪🇺", Category = EngineCategory.PrivacySearch },
+            new AIEngine { Id = "qwant", Name = "Qwant", Description = "European Privacy-focused Search", Url = "https://www.qwant.com", IconPath = "🇪🇺", Category = EngineCategory.PrivacySearch },
             new AIEngine { Id = "swisscows", Name = "Swisscows", Description = "Family-friendly, Privacy Search", Url = "https://swisscows.com", IconPath = "🐄", Category = EngineCategory.PrivacySearch },
-            new AIEngine { Id = "mojeek", Name = "Mojeek", Description = "Independent Private Search Engine", Url = "https://mojeek.com", IconPath = "🔍", Category = EngineCategory.PrivacySearch },
+            new AIEngine { Id = "mojeek", Name = "Mojeek", Description = "Independent Private Search Engine", Url = "https://www.mojeek.com", IconPath = "🔍", Category = EngineCategory.PrivacySearch },
 
-            // ✅ AI TOOLS/APPLICATIONS - Direct-use AI Applications (12 websites)
-            new AIEngine { Id = "dalle", Name = "DALL-E", Description = "OpenAI's image generator", Url = "https://openai.com/dall-e-2", IconPath = "🖼️", Category = EngineCategory.AIArtGeneration },
-            new AIEngine { Id = "deepl", Name = "DeepL", Description = "Translation & Writing Aid", Url = "https://deepl.com", IconPath = "🌐", Category = EngineCategory.TranslationWriting },
+            // ✅ AI TOOLS/APPLICATIONS - Direct-use AI Applications (23 websites)
+            new AIEngine { Id = "dalle", Name = "DALL-E", Description = "OpenAI's image generator", Url = "https://labs.openai.com", IconPath = "🖼️", Category = EngineCategory.AIArtGeneration },
+            new AIEngine { Id = "deepl", Name = "DeepL", Description = "Translation & Writing Aid", Url = "https://www.deepl.com/translator", IconPath = "🌐", Category = EngineCategory.TranslationWriting },
             new AIEngine { Id = "quillbot", Name = "QuillBot", Description = "Paraphrasing & Writing", Url = "https://quillbot.com", IconPath = "✍️", Category = EngineCategory.ParaphrasingWriting },
-            new AIEngine { Id = "grammarly", Name = "Grammarly", Description = "Writing Enhancement", Url = "https://grammarly.com", IconPath = "📝", Category = EngineCategory.WritingEnhancement },
-            new AIEngine { Id = "canva", Name = "Canva", Description = "AI-powered Design", Url = "https://canva.com", IconPath = "🎨", Category = EngineCategory.DesignCreativity },
-            new AIEngine { Id = "removebg", Name = "Remove.bg", Description = "Image Background Removal", Url = "https://remove.bg", IconPath = "🖼️", Category = EngineCategory.BackgroundRemoval },
-            new AIEngine { Id = "capcut", Name = "CapCut", Description = "AI Video Editing", Url = "https://capcut.com", IconPath = "🎬", Category = EngineCategory.VideoEditing },
+            new AIEngine { Id = "grammarly", Name = "Grammarly", Description = "Writing Enhancement", Url = "https://app.grammarly.com", IconPath = "📝", Category = EngineCategory.WritingEnhancement },
+            new AIEngine { Id = "canva", Name = "Canva", Description = "AI-powered Design", Url = "https://www.canva.com", IconPath = "🎨", Category = EngineCategory.DesignCreativity },
+            new AIEngine { Id = "removebg", Name = "Remove.bg", Description = "Image Background Removal", Url = "https://www.remove.bg", IconPath = "🖼️", Category = EngineCategory.BackgroundRemoval },
+            new AIEngine { Id = "capcut", Name = "CapCut", Description = "AI Video Editing", Url = "https://www.capcut.com", IconPath = "🎬", Category = EngineCategory.VideoEditing },
             new AIEngine { Id = "elevenlabs", Name = "ElevenLabs", Description = "Voice Generation", Url = "https://elevenlabs.io", IconPath = "🗣️", Category = EngineCategory.VoiceGeneration },
-            new AIEngine { Id = "suno", Name = "Suno", Description = "AI Music Generation", Url = "https://suno.ai", IconPath = "🎵", Category = EngineCategory.MusicGeneration },
+            new AIEngine { Id = "suno", Name = "Suno", Description = "AI Music Generation", Url = "https://app.suno.ai", IconPath = "🎵", Category = EngineCategory.MusicGeneration },
             new AIEngine { Id = "deepai", Name = "DeepAI", Description = "AI APIs / Image Generation", Url = "https://deepai.org", IconPath = "🔧", Category = EngineCategory.AIAPIs },
             new AIEngine { Id = "huggingface", Name = "Hugging Face", Description = "Open-source AI Models", Url = "https://huggingface.co", IconPath = "🤗", Category = EngineCategory.OpenSourceAI },
             new AIEngine { Id = "quizizz", Name = "Quizizz", Description = "AI-powered Learning", Url = "https://quizizz.com", IconPath = "📚", Category = EngineCategory.ResearchLearning },
+            new AIEngine { Id = "mgx-dev", Name = "mgx.dev", Description = "Interactive AI development and code generation platform", Url = "https://mgx.dev", IconPath = "🔧", Category = EngineCategory.AIAPIs },
 
-            // ✅ INTERACTIVE TOOLS - Online Tools and Demos (8 websites)
+            // ✅ AI CODE GENERATORS - Interactive Code Generation Tools (3 websites)
+            new AIEngine { Id = "v0-dev", Name = "v0.dev", Description = "AI-powered React component generator from Vercel", Url = "https://v0.dev", IconPath = "⚛️", Category = EngineCategory.AIAPIs },
+            new AIEngine { Id = "bolt-new", Name = "Bolt.new", Description = "Full-stack web app generator by StackBlitz", Url = "https://bolt.new", IconPath = "⚡", Category = EngineCategory.AIAPIs },
+            new AIEngine { Id = "replit-ai", Name = "Replit AI", Description = "Interactive AI development environment", Url = "https://replit.com", IconPath = "🤖", Category = EngineCategory.AIAPIs },
+
+            // ✅ AI DESIGN-TO-CODE TOOLS - Convert Designs to Code (3 websites)
+            new AIEngine { Id = "locofy-ai", Name = "Locofy.ai", Description = "Convert Figma designs to production-ready code", Url = "https://locofy.ai", IconPath = "🎨", Category = EngineCategory.DesignCreativity },
+            new AIEngine { Id = "teleporthq", Name = "TeleportHQ", Description = "AI-powered design to code conversion", Url = "https://teleporthq.io", IconPath = "🚀", Category = EngineCategory.DesignCreativity },
+            new AIEngine { Id = "builder-io", Name = "Builder.io", Description = "Visual development platform with AI code generation", Url = "https://builder.io", IconPath = "🏗️", Category = EngineCategory.DesignCreativity },
+
+            // ✅ AI WEBSITE BUILDERS - Interactive AI Website Creation (3 websites)
+            new AIEngine { Id = "framer-ai", Name = "Framer AI", Description = "AI-powered website builder with code export", Url = "https://framer.com", IconPath = "🖼️", Category = EngineCategory.DesignCreativity },
+            new AIEngine { Id = "webflow-ai", Name = "Webflow", Description = "Visual web design platform with AI assistance", Url = "https://webflow.com", IconPath = "🌊", Category = EngineCategory.DesignCreativity },
+            new AIEngine { Id = "durable-ai", Name = "Durable AI", Description = "30-second AI website builder for businesses", Url = "https://durable.co", IconPath = "⚡", Category = EngineCategory.DesignCreativity },
+
+            // ✅ INTERACTIVE TOOLS - Online Tools and Demos (9 websites)
             new AIEngine { Id = "shodan", Name = "Shodan", Description = "Search engine for Internet-connected devices and services", Url = "https://www.shodan.io", IconPath = "🌐", Category = EngineCategory.OSINTTools },
             new AIEngine { Id = "pentest-tools", Name = "Pentest-Tools.com", Description = "Comprehensive online penetration testing platform with ML-enhanced vulnerability scanners", Url = "https://pentest-tools.com", IconPath = "🛡️", Category = EngineCategory.PenetrationTesting },
             new AIEngine { Id = "postman", Name = "Postman", Description = "API development and testing platform", Url = "https://www.postman.com", IconPath = "📮", Category = EngineCategory.APITesting },
@@ -168,7 +189,8 @@ public partial class MainWindow : Window
             new AIEngine { Id = "monday", Name = "Monday.com", Description = "Work management platform with workflow automation", Url = "https://monday.com", IconPath = "📅", Category = EngineCategory.ProductivityTools },
             new AIEngine { Id = "unsplash", Name = "Unsplash", Description = "High-quality free stock photography platform", Url = "https://unsplash.com", IconPath = "📸", Category = EngineCategory.DesignResources },
             new AIEngine { Id = "archive-org", Name = "Archive.org (Wayback Machine)", Description = "Digital library and internet archive", Url = "https://archive.org", IconPath = "📚", Category = EngineCategory.ResearchTools },
-            new AIEngine { Id = "haveibeenpwned", Name = "Have I Been Pwned", Description = "Data breach notification and password security service", Url = "https://haveibeenpwned.com", IconPath = "🔓", Category = EngineCategory.SecurityTools }
+            new AIEngine { Id = "haveibeenpwned", Name = "Have I Been Pwned", Description = "Data breach notification and password security service", Url = "https://haveibeenpwned.com", IconPath = "🔓", Category = EngineCategory.SecurityTools },
+            new AIEngine { Id = "apidog", Name = "Apidog", Description = "All-in-one API development and testing platform", Url = "https://apidog.com", IconPath = "🐕", Category = EngineCategory.APITesting }
         };
     }
 
@@ -647,6 +669,9 @@ public partial class MainWindow : Window
         UpdateCurrentEngineDisplay();
         UpdateEngineSelection();
 
+        // Save selected engine to settings for auto-restore
+        await SaveSelectedEngineToSettings(engine.Id);
+
         // Use session manager if available, otherwise fallback to old method
         if (_sessionManager != null && _isWebViewInitialized)
         {
@@ -675,7 +700,15 @@ public partial class MainWindow : Window
             var userDataFolder = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "SmartBrowserAI", "WebView2Cache");
             Directory.CreateDirectory(userDataFolder);
 
-            var environment = await CoreWebView2Environment.CreateAsync(null, userDataFolder);
+            // Prefer Fixed Version WebView2 runtime next to the app for portability
+            var exeDir = AppContext.BaseDirectory;
+            string? browserExecutableFolder = null;
+            var fixed1 = Path.Combine(exeDir, "WebView2Runtime");
+            var fixed2 = Path.Combine(exeDir, "Assets", "WebView2Runtime");
+            if (Directory.Exists(fixed1)) browserExecutableFolder = fixed1;
+            else if (Directory.Exists(fixed2)) browserExecutableFolder = fixed2;
+
+            var environment = await CoreWebView2Environment.CreateAsync(browserExecutableFolder, userDataFolder);
             await WebViewControl.EnsureCoreWebView2Async(environment);
 
             // Configure WebView2 settings for optimal performance
@@ -792,11 +825,22 @@ public partial class MainWindow : Window
         try
         {
             ShowLoading();
-            WebViewControl.CoreWebView2.Navigate(_selectedEngine.Url);
+
+            // Log the URL being navigated to for debugging
+            _loggingService?.LogInfo($"Navigating to {_selectedEngine.Name}: {_selectedEngine.Url}");
+
+            // Clear any existing navigation and force navigate to correct URL
+            if (WebViewControl.CoreWebView2 != null)
+            {
+                WebViewControl.CoreWebView2.Stop();
+                await Task.Delay(100); // Small delay to ensure stop completes
+                WebViewControl.CoreWebView2.Navigate(_selectedEngine.Url);
+            }
         }
         catch (Exception ex)
         {
             ShowError($"Failed to load {_selectedEngine.Name}: {ex.Message}");
+            _loggingService?.LogError($"Navigation failed for {_selectedEngine.Name}", ex);
         }
     }
 
@@ -822,7 +866,7 @@ public partial class MainWindow : Window
         ModernLoadingIndicator.Visibility = Visibility.Collapsed;
         WebViewControl.Visibility = Visibility.Visible;
         ErrorIndicator.Visibility = Visibility.Collapsed;
-        StatusText.Text = $"🔥 Joss Mase 🧠 @[Engine AI] ✨ @[Claude] with ❤️ 🔥";
+        StatusText.Text = $"🔥 𝓂𝒶𝓈 𝓅𝓊𝓉𝓇𝒶 🧠 @[Engine AI] ✨ @[Claude] with ❤️ 🔥";
     }
 
     private void HideLoading()
@@ -1043,6 +1087,73 @@ public partial class MainWindow : Window
         }
     }
 
+    private async void RestoreLastSelectedEngine()
+    {
+        try
+        {
+            // Load settings to get last selected engine
+            var settings = await _settingsService.LoadSettingsAsync();
+            var lastSelectedEngineId = settings.SelectedEngineId;
+
+            // Find the engine by ID
+            var lastSelectedEngine = _allEngines?.FirstOrDefault(e => e.Id == lastSelectedEngineId);
+
+            if (lastSelectedEngine != null)
+            {
+                _selectedEngine = lastSelectedEngine;
+                _loggingService?.LogInfo($"Restored last selected engine: {lastSelectedEngine.Name}");
+            }
+            else
+            {
+                // Fallback to default engine (ChatGPT is first in the list)
+                _selectedEngine = _allEngines?.FirstOrDefault() ?? new AIEngine { Name = "ChatGPT", IconPath = "💬", Url = "https://chatgpt.com" };
+                _loggingService?.LogInfo($"Last selected engine not found, using default: {_selectedEngine.Name}");
+            }
+
+            UpdateCurrentEngineDisplay();
+            UpdateEngineSelection();
+        }
+        catch (Exception ex)
+        {
+            _loggingService?.LogError("Failed to restore last selected engine", ex);
+            // Fallback to default engine
+            _selectedEngine = _allEngines?.FirstOrDefault() ?? new AIEngine { Name = "ChatGPT", IconPath = "💬", Url = "https://chatgpt.com" };
+            UpdateCurrentEngineDisplay();
+        }
+    }
+
+    private async Task SaveSelectedEngineToSettings(string engineId)
+    {
+        try
+        {
+            var settings = await _settingsService.LoadSettingsAsync();
+            settings.SelectedEngineId = engineId;
+            await _settingsService.SaveSettingsAsync(settings);
+            _loggingService?.LogInfo($"Saved selected engine to settings: {engineId}");
+        }
+        catch (Exception ex)
+        {
+            _loggingService?.LogError($"Failed to save selected engine to settings: {engineId}", ex);
+        }
+    }
+
+    private async Task ClearEngineSessionAsync(string engineId)
+    {
+        try
+        {
+            if (_sessionManager != null)
+            {
+                // Clear cached session for this engine to prevent URL conflicts
+                _sessionManager.ClearSessionState(engineId);
+                _loggingService?.LogInfo($"Cleared session cache for engine: {engineId}");
+            }
+        }
+        catch (Exception ex)
+        {
+            _loggingService?.LogError($"Failed to clear session for engine {engineId}", ex);
+        }
+    }
+
     private async Task LoadEngineWithSessionManagerAsync(AIEngine engine)
     {
         if (_sessionManager == null) return;
@@ -1052,8 +1163,8 @@ public partial class MainWindow : Window
             // Show loading immediately for better UX
             ShowLoading();
 
-            // Start switching in background
-            var switchTask = _sessionManager.SwitchToEngineAsync(engine);
+            // Force create new session instead of using cached one
+            var success = await _sessionManager.SwitchToEngineAsync(engine);
 
             // Preload next likely engines while switching
             _ = Task.Run(async () =>
@@ -1069,11 +1180,9 @@ public partial class MainWindow : Window
                 }
             });
 
-            var success = await switchTask;
-
             if (!success)
             {
-                // Fallback to traditional loading
+                // Fallback to traditional loading with correct URL
                 LoadEngineInWebView();
             }
         }
@@ -1226,6 +1335,37 @@ public partial class MainWindow : Window
     {
         RefreshOptionsPopup.IsOpen = false;
         RefreshWebView(RefreshType.ForceRefresh);
+    }
+
+    private async void ClearSessions_Click(object sender, RoutedEventArgs e)
+    {
+        RefreshOptionsPopup.IsOpen = false;
+
+        try
+        {
+            // Clear all cached sessions to fix URL loading issues
+            if (_sessionManager != null)
+            {
+                _sessionManager.ClearAllSessions();
+                _loggingService?.LogInfo("All sessions cleared by user request");
+
+                // Show loading and reload current engine with fresh session
+                if (_selectedEngine != null)
+                {
+                    ShowLoading();
+                    await Task.Delay(500); // Brief delay for user feedback
+                    await LoadEngineWithSessionManagerAsync(_selectedEngine);
+                }
+
+                // Show success message
+                StatusText.Text = "Sessions cleared successfully - URLs should now load correctly";
+            }
+        }
+        catch (Exception ex)
+        {
+            _loggingService?.LogError("Failed to clear sessions", ex);
+            ShowError("Failed to clear sessions. Please try restarting the application.");
+        }
     }
 
     private void MainWindow_KeyDown(object sender, KeyEventArgs e)

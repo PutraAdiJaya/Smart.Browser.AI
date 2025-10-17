@@ -95,7 +95,7 @@
                               HorizontalAlignment="Center"
                               Margin="0,0,0,4"/>
                     
-                    <TextBlock Text="🔥 Joss Mase 🧠 @[Engine AI] ✨ @[Claude] 🔥"
+                    <TextBlock Text="🔥 𝓂𝒶𝓈 𝓅𝓊𝓉𝓇𝒶 🧠 @[Engine AI] ✨ @[Claude] 🔥"
                               FontSize="{StaticResource Caption}"
                               Foreground="{StaticResource PrimaryBrush}"
                               HorizontalAlignment="Center"/>

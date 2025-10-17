@@ -1,6 +1,7 @@
 using Microsoft.Web.WebView2.Wpf;
 using Microsoft.Web.WebView2.Core;
 using SmartBrowserAI.Models;
+using System;
 using System.Collections.Concurrent;
 using System.Diagnostics;
 using System.IO;
@@ -58,8 +59,16 @@ namespace SmartBrowserAI.Services
                     Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), 
                                 "SmartBrowserAI", "WebViewPool");
                 
+                // Try use fixed WebView2 runtime next to the app for portability
+                var exeDir = AppContext.BaseDirectory;
+                string? browserExecutableFolder = null;
+                var fixed1 = Path.Combine(exeDir, "WebView2Runtime");
+                var fixed2 = Path.Combine(exeDir, "Assets", "WebView2Runtime");
+                if (Directory.Exists(fixed1)) browserExecutableFolder = fixed1;
+                else if (Directory.Exists(fixed2)) browserExecutableFolder = fixed2;
+                
                 Directory.CreateDirectory(userDataFolder);
-                _environment = await CoreWebView2Environment.CreateAsync(null, userDataFolder);
+                _environment = await CoreWebView2Environment.CreateAsync(browserExecutableFolder, userDataFolder);
 
                 // Initialize minimum pool size
                 await InitializeMinimumPoolAsync();

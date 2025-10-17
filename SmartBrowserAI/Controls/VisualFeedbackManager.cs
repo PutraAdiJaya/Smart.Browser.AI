@@ -114,7 +114,7 @@ namespace SmartBrowserAI.Controls
             await ShowFeedbackAsync("connection_success", feedbackState);
 
             _loadingIndicator.ShowSuccess($"Connected to {engine.Name}");
-            await AnimateStatusTextAsync($"🔥 Joss Mase 🧠 @[Engine AI] ✨ @[Claude] with ❤️ 🔥");
+            await AnimateStatusTextAsync($"🔥 𝓂𝒶𝓈 𝓅𝓊𝓉𝓇𝒶 🧠 @[Engine AI] ✨ @[Claude] with ❤️ 🔥");
 
             // Auto-hide after success animation
             await Task.Delay(1500);
@@ -248,7 +248,7 @@ namespace SmartBrowserAI.Controls
         {
             _feedbackStates.Clear();
             _loadingIndicator.IsLoading = false;
-            await AnimateStatusTextAsync("🔥 Joss Mase 🧠 @[Engine AI] ✨ @[Claude] with ❤️ 🔥");
+            await AnimateStatusTextAsync("🔥 𝓂𝒶𝓈 𝓅𝓊𝓉𝓇𝒶 🧠 @[Engine AI] ✨ @[Claude] with ❤️ 🔥");
         }
 
         /// <summary>

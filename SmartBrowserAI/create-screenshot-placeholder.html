@@ -1,0 +1,366 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Smart Browser AI - Screenshot Placeholders</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            padding: 40px;
+            min-height: 100vh;
+        }
+
+        .container {
+            max-width: 1400px;
+            margin: 0 auto;
+        }
+
+        h1 {
+            color: white;
+            text-align: center;
+            margin-bottom: 40px;
+            font-size: 2.5em;
+            text-shadow: 2px 2px 4px rgba(0,0,0,0.3);
+        }
+
+        .screenshot-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(600px, 1fr));
+            gap: 30px;
+            margin-bottom: 30px;
+        }
+
+        .screenshot-card {
+            background: #1e1e2e;
+            border-radius: 16px;
+            overflow: hidden;
+            box-shadow: 0 10px 30px rgba(0,0,0,0.3);
+            transition: transform 0.3s ease;
+        }
+
+        .screenshot-card:hover {
+            transform: translateY(-5px);
+        }
+
+        .screenshot-header {
+            background: linear-gradient(135deg, #a855f7 0%, #7c3aed 100%);
+            padding: 20px;
+            color: white;
+        }
+
+        .screenshot-header h2 {
+            font-size: 1.5em;
+            margin-bottom: 5px;
+        }
+
+        .screenshot-header p {
+            opacity: 0.9;
+            font-size: 0.9em;
+        }
+
+        .screenshot-body {
+            padding: 40px;
+            background: #2d2d3d;
+            min-height: 400px;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            position: relative;
+        }
+
+        .mockup {
+            width: 100%;
+            height: 100%;
+            background: #1a1a2e;
+            border-radius: 8px;
+            border: 2px solid #a855f7;
+            padding: 20px;
+            position: relative;
+        }
+
+        .mockup-header {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            margin-bottom: 20px;
+            padding-bottom: 15px;
+            border-bottom: 1px solid #3d3d4d;
+        }
+
+        .mockup-dots {
+            display: flex;
+            gap: 6px;
+        }
+
+        .dot {
+            width: 12px;
+            height: 12px;
+            border-radius: 50%;
+        }
+
+        .dot.red { background: #ff5f56; }
+        .dot.yellow { background: #ffbd2e; }
+        .dot.green { background: #27c93f; }
+
+        .mockup-title {
+            color: #a855f7;
+            font-weight: 600;
+            font-size: 1.1em;
+        }
+
+        .mockup-content {
+            display: flex;
+            gap: 20px;
+            height: 300px;
+        }
+
+        .sidebar {
+            width: 250px;
+            background: #16161e;
+            border-radius: 8px;
+            padding: 15px;
+        }
+
+        .sidebar-item {
+            background: #2d2d3d;
+            padding: 12px;
+            margin-bottom: 8px;
+            border-radius: 6px;
+            color: #e0e0e0;
+            font-size: 0.9em;
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+
+        .sidebar-item.active {
+            background: linear-gradient(135deg, #a855f7 0%, #7c3aed 100%);
+            color: white;
+        }
+
+        .main-content {
+            flex: 1;
+            background: #16161e;
+            border-radius: 8px;
+            padding: 20px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            color: #888;
+            font-size: 1.2em;
+        }
+
+        .icon {
+            font-size: 1.2em;
+        }
+
+        .floating-mockup {
+            width: 80px;
+            height: 80px;
+            background: linear-gradient(135deg, #a855f7 0%, #7c3aed 100%);
+            border-radius: 50%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            color: white;
+            font-size: 2em;
+            box-shadow: 0 8px 20px rgba(168, 85, 247, 0.4);
+            cursor: pointer;
+            transition: transform 0.3s ease;
+        }
+
+        .floating-mockup:hover {
+            transform: scale(1.1);
+        }
+
+        .category-mockup {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 10px;
+            padding: 20px;
+        }
+
+        .category-badge {
+            background: linear-gradient(135deg, #a855f7 0%, #7c3aed 100%);
+            color: white;
+            padding: 8px 16px;
+            border-radius: 20px;
+            font-size: 0.9em;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+
+        .instructions {
+            background: white;
+            padding: 30px;
+            border-radius: 16px;
+            margin-top: 40px;
+            box-shadow: 0 10px 30px rgba(0,0,0,0.2);
+        }
+
+        .instructions h2 {
+            color: #7c3aed;
+            margin-bottom: 20px;
+        }
+
+        .instructions ol {
+            margin-left: 20px;
+            line-height: 1.8;
+        }
+
+        .instructions code {
+            background: #f0f0f0;
+            padding: 2px 8px;
+            border-radius: 4px;
+            font-family: 'Courier New', monospace;
+        }
+
+        @media print {
+            body {
+                background: white;
+            }
+            .instructions {
+                display: none;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <h1>🚀 Smart Browser AI - Screenshot Placeholders</h1>
+        
+        <div class="screenshot-grid">
+            <!-- Main Window -->
+            <div class="screenshot-card">
+                <div class="screenshot-header">
+                    <h2>📱 Main Window</h2>
+                    <p>Primary interface with sidebar and WebView</p>
+                </div>
+                <div class="screenshot-body">
+                    <div class="mockup">
+                        <div class="mockup-header">
+                            <div class="mockup-dots">
+                                <div class="dot red"></div>
+                                <div class="dot yellow"></div>
+                                <div class="dot green"></div>
+                            </div>
+                            <div class="mockup-title">Smart Browser AI</div>
+                        </div>
+                        <div class="mockup-content">
+                            <div class="sidebar">
+                                <div class="sidebar-item active">
+                                    <span class="icon">💬</span>
+                                    <span>ChatGPT</span>
+                                </div>
+                                <div class="sidebar-item">
+                                    <span class="icon">🧠</span>
+                                    <span>Claude</span>
+                                </div>
+                                <div class="sidebar-item">
+                                    <span class="icon">✨</span>
+                                    <span>Gemini</span>
+                                </div>
+                                <div class="sidebar-item">
+                                    <span class="icon">🤖</span>
+                                    <span>Copilot</span>
+                                </div>
+                                <div class="sidebar-item">
+                                    <span class="icon">🔍</span>
+                                    <span>Perplexity</span>
+                                </div>
+                            </div>
+                            <div class="main-content">
+                                AI Engine Content Area
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Category Filter -->
+            <div class="screenshot-card">
+                <div class="screenshot-header">
+                    <h2>🏷️ Category Filter</h2>
+                    <p>Filter engines by category</p>
+                </div>
+                <div class="screenshot-body">
+                    <div class="category-mockup">
+                        <div class="category-badge">
+                            <span>🌟</span>
+                            <span>All (60)</span>
+                        </div>
+                        <div class="category-badge">
+                            <span>💬</span>
+                            <span>Conversational AI (14)</span>
+                        </div>
+                        <div class="category-badge">
+                            <span>🔒</span>
+                            <span>Privacy Search (6)</span>
+                        </div>
+                        <div class="category-badge">
+                            <span>🎨</span>
+                            <span>Design & Creativity (9)</span>
+                        </div>
+                        <div class="category-badge">
+                            <span>🔧</span>
+                            <span>Developer Tools (7)</span>
+                        </div>
+                        <div class="category-badge">
+                            <span>✍️</span>
+                            <span>Writing & Translation (4)</span>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Floating Toggle -->
+            <div class="screenshot-card">
+                <div class="screenshot-header">
+                    <h2>🎯 Floating Toggle</h2>
+                    <p>Always-on-top quick access button</p>
+                </div>
+                <div class="screenshot-body">
+                    <div class="floating-mockup">
+                        🚀
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <div class="instructions">
+            <h2>📸 How to Create Real Screenshots</h2>
+            <ol>
+                <li>Run <code>SmartBrowserAI.exe</code></li>
+                <li>Press <code>Win + Shift + S</code> to open Snipping Tool</li>
+                <li>Capture the following:
+                    <ul>
+                        <li><strong>Main Window</strong>: Full application window with sidebar and WebView</li>
+                        <li><strong>Category Filter</strong>: Dropdown expanded showing categories</li>
+                        <li><strong>Floating Toggle</strong>: The floating button on desktop</li>
+                    </ul>
+                </li>
+                <li>Save screenshots to <code>Assets/</code> folder:
+                    <ul>
+                        <li><code>Assets/screenshot-main.png</code></li>
+                        <li><code>Assets/screenshot-categories.png</code></li>
+                        <li><code>Assets/screenshot-floating.png</code></li>
+                    </ul>
+                </li>
+                <li>Optimize images using <a href="https://tinypng.com/">TinyPNG</a></li>
+                <li>Update README.md with actual screenshots</li>
+            </ol>
+            <p><strong>Tip:</strong> Take screenshots with ChatGPT or Claude loaded to show real usage!</p>
+        </div>
+    </div>
+</body>
+</html>

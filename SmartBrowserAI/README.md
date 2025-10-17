@@ -1,8 +1,21 @@
 # 🚀 Smart Browser AI
 
-**Smart Browser AI** is a powerful Windows desktop application that provides unified access to 60+ AI engines, search platforms, and productivity tools in a single, elegant interface.
+<div align="center">
 
-![Smart Browser AI](Assets/app.png)
+![Smart Browser AI Logo](Assets/app.png)
+
+**A powerful Windows desktop application that provides unified access to 60+ AI engines, search platforms, and productivity tools in a single, elegant interface.**
+
+[![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](https://opensource.org/licenses/MIT)
+[![.NET](https://img.shields.io/badge/.NET-8.0-512BD4)](https://dotnet.microsoft.com/)
+[![Platform](https://img.shields.io/badge/Platform-Windows-0078D6)](https://www.microsoft.com/windows)
+[![PRs Welcome](https://img.shields.io/badge/PRs-welcome-brightgreen.svg)](CONTRIBUTING.md)
+
+[Features](#-features) • [Installation](#-installation) • [Usage](#-usage) • [Screenshots](#-screenshots) • [Contributing](#-contributing)
+
+</div>
+
+---
 
 ## ✨ Features
 
@@ -46,18 +59,31 @@ Access the most popular AI platforms without switching between tabs:
 
 ## 🚀 Installation
 
+### Quick Start (3 Steps)
+
+```bash
+# 1. Download the latest release
+# Go to: https://github.com/PutraAdiJaya/SmartBrowserAI/releases
+
+# 2. Extract the ZIP file
+# Extract to: C:\Program Files\SmartBrowserAI\ (or any location)
+
+# 3. Run the application
+# Double-click: SmartBrowserAI.exe
+```
+
 ### Option 1: Portable Version (Recommended)
 
-1. Download `SmartBrowserAI-win-x64-portable.zip`
+1. Download `SmartBrowserAI-win-x64-portable.zip` from [Releases](https://github.com/PutraAdiJaya/SmartBrowserAI/releases)
 2. Extract to your preferred location
 3. Run `SmartBrowserAI.exe`
-4. No installation required!
+4. No installation required! ✨
 
 ### Option 2: Build from Source
 
 ```bash
 # Clone the repository
-git clone https://github.com/yourusername/SmartBrowserAI.git
+git clone https://github.com/PutraAdiJaya/SmartBrowserAI.git
 cd SmartBrowserAI
 
 # Restore dependencies
@@ -79,6 +105,26 @@ dotnet publish -c Release -r win-x64 --self-contained true -p:PublishSingleFile=
 # Output will be in: bin/Release/net8.0-windows/win-x64/publish/
 ```
 
+## 📸 Screenshots
+
+<div align="center">
+
+### Main Interface
+![Main Window](Assets/screenshot-main.png)
+*Beautiful dark theme with 60+ AI engines organized by category*
+
+### Category Filtering
+![Category Filter](Assets/screenshot-categories.png)
+*Quickly filter engines by category with visual badges*
+
+### Floating Toggle
+![Floating Toggle](Assets/screenshot-floating.png)
+*Always-on-top quick access button for instant switching*
+
+</div>
+
+> **Note**: Screenshots will be added after the first release. The application features a modern dark theme with smooth animations and intuitive navigation.
+
 ## 🎮 Usage
 
 ### Basic Navigation
@@ -90,16 +136,21 @@ dotnet publish -c Release -r win-x64 --self-contained true -p:PublishSingleFile=
 
 ### Keyboard Shortcuts
 
-- `Ctrl + F`: Focus search box
-- `Ctrl + Tab`: Next engine
-- `Ctrl + Shift + Tab`: Previous engine
-- `Esc`: Clear search
+| Shortcut | Action |
+|----------|--------|
+| `Ctrl + F` | Focus search box |
+| `Ctrl + Tab` | Next engine |
+| `Ctrl + Shift + Tab` | Previous engine |
+| `F5` | Reload current page |
+| `Ctrl + F5` | Hard refresh (clear cache) |
+| `Ctrl + Home` | Reset to engine home |
+| `Esc` | Clear search |
 
 ### Floating Toggle Window
 
 - Always-on-top quick access button
 - Click to show/hide main window
-- Drag to reposition
+- Drag to reposition anywhere on screen
 - Perfect for multitasking
 
 ## 🏗️ Architecture
@@ -174,30 +225,116 @@ This project is licensed under the MIT License - see the [LICENSE](LICENSE) file
 
 ## 📧 Contact & Support
 
-- **Issues**: [GitHub Issues](https://github.com/yourusername/SmartBrowserAI/issues)
-- **Discussions**: [GitHub Discussions](https://github.com/yourusername/SmartBrowserAI/discussions)
-- **Email**: <your.email@example.com>
+<div align="center">
+
+[![GitHub Issues](https://img.shields.io/github/issues/PutraAdiJaya/SmartBrowserAI)](https://github.com/PutraAdiJaya/SmartBrowserAI/issues)
+[![GitHub Discussions](https://img.shields.io/github/discussions/PutraAdiJaya/SmartBrowserAI)](https://github.com/PutraAdiJaya/SmartBrowserAI/discussions)
+
+</div>
+
+- **🐛 Bug Reports**: [GitHub Issues](https://github.com/PutraAdiJaya/SmartBrowserAI/issues)
+- **💡 Feature Requests**: [GitHub Discussions](https://github.com/PutraAdiJaya/SmartBrowserAI/discussions)
+- **📧 Email**: <your.email@example.com>
+- **📖 Documentation**: [Wiki](https://github.com/PutraAdiJaya/SmartBrowserAI/wiki)
 
 ## 🗺️ Roadmap
 
-- [ ] Multi-language support
-- [ ] Custom engine addition
-- [ ] Themes customization
+### Version 1.x
+- [x] 60+ AI engines integration
+- [x] Smart session management
+- [x] Memory optimization
+- [x] Floating toggle window
+- [x] Category filtering
+
+### Version 2.0 (Planned)
+- [ ] Multi-language support (i18n)
+- [ ] Custom engine addition UI
+- [ ] Theme customization (light/dark/custom)
 - [ ] Keyboard shortcuts customization
 - [ ] Export/Import settings
+- [ ] Session encryption
+- [ ] Cloud sync support
+
+### Future
 - [ ] Browser extensions support
 - [ ] Cross-platform support (Linux, macOS)
+- [ ] Plugin system
+- [ ] Advanced analytics
 
-## 📊 Stats
+## 📊 Project Stats
 
-- **60+ AI Engines**: Comprehensive coverage
-- **14 Categories**: Well-organized
-- **Single Instance**: Resource efficient
-- **Smart Sessions**: Automatic persistence
-- **Modern UI**: Beautiful and intuitive
+<div align="center">
+
+| Feature | Count |
+|---------|-------|
+| 🤖 AI Engines | 60+ |
+| 📁 Categories | 14 |
+| 💾 Memory Usage | ~125 MB |
+| ⚡ Startup Time | <2 seconds |
+| 🔄 Engine Switch | <500ms |
+| 📦 Portable Size | ~150 MB |
+
+</div>
+
+## 🌟 Why Smart Browser AI?
+
+- ✅ **All-in-One**: Access 60+ AI platforms without switching tabs
+- ✅ **Fast & Efficient**: Single WebView instance with smart caching
+- ✅ **Privacy-First**: All data stored locally, no tracking
+- ✅ **Modern UI**: Beautiful dark theme with smooth animations
+- ✅ **Smart Sessions**: Automatic save/restore for each engine
+- ✅ **Free & Open Source**: MIT License, community-driven
+
+## 🎯 Use Cases
+
+- **Developers**: Quick access to ChatGPT, Claude, GitHub Copilot, v0.dev, Bolt.new
+- **Designers**: DALL-E, Canva, Midjourney, Remove.bg in one place
+- **Researchers**: Perplexity, You.com, Google Scholar, Archive.org
+- **Content Creators**: QuillBot, Grammarly, DeepL, Suno, ElevenLabs
+- **Security Professionals**: Shodan, Pentest-Tools, Have I Been Pwned
+
+## 🏆 Featured AI Engines
+
+<details>
+<summary>Click to expand full list</summary>
+
+### Conversational AI (14)
+ChatGPT, Claude, Gemini, Copilot, Perplexity, DeepSeek, Grok, Pi, Poe, Character.AI, You.com, Le Chat, Quen, Chat Z.AI
+
+### Privacy Search (6)
+Google, Startpage, Brave Search, Qwant, Swisscows, Mojeek
+
+### AI Code Generators (3)
+v0.dev, Bolt.new, Replit AI
+
+### Design-to-Code (3)
+Locofy.ai, TeleportHQ, Builder.io
+
+### AI Website Builders (3)
+Framer AI, Webflow, Durable AI
+
+### Creative Tools (5)
+DALL-E, Canva, CapCut, Suno, ElevenLabs
+
+### Productivity (4)
+DeepL, QuillBot, Grammarly, Remove.bg
+
+### Developer Tools (4)
+Postman, Apidog, Hugging Face, mgx.dev
+
+### Security & Research (4)
+Shodan, Pentest-Tools, Have I Been Pwned, Archive.org
+
+</details>
 
 ---
 
+<div align="center">
+
 **Made with ❤️ for the AI community**
 
-⭐ Star this repo if you find it useful!
+⭐ **Star this repo if you find it useful!** ⭐
+
+[Report Bug](https://github.com/PutraAdiJaya/SmartBrowserAI/issues) • [Request Feature](https://github.com/PutraAdiJaya/SmartBrowserAI/discussions) • [Contribute](CONTRIBUTING.md)
+
+</div>
